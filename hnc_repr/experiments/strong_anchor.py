@@ -553,7 +553,23 @@ def analyze_stage2(out=OUT):
             entry[f'{name}_member_s'] = float(h)
             entry[f'{name}_ratio'] = float(h / ind)
         cost.append(entry)
-    summary = dict(stage2=dict(STAGE2), rows=rows, pooled=pooled, cost=cost)
+    # Roughly cost-matched: an HNC bank of 4 members (each about 0.4 to 1.1 of an independent
+    # pretraining run) against an independent ensemble of 2.
+    matched = []
+    if STAGE2['members'] == 4:
+        for name in STAGE2['objectives']:
+            for b in ('full', 'l64'):
+                per = []
+                for table in TABLES:
+                    us = by_table.get(table, [])
+                    if us:
+                        d = [u['scores'][f'{name}_4'][b] - u['scores']['independent_2'][b] for u in us]
+                        per.append(dict(table=table, diff=ci95(d)))
+                vals = np.array([p['diff'][0] for p in per])
+                matched.append(dict(objective=name, budget=b, tables=per, pooled=ci95(vals),
+                                    wins=int(sum(p['diff'][0] - p['diff'][1] > 0 for p in per)),
+                                    losses=int(sum(p['diff'][0] + p['diff'][1] < 0 for p in per))))
+    summary = dict(stage2=dict(STAGE2), rows=rows, pooled=pooled, cost=cost, cost_matched=matched)
     (Path(out) / 'stage2' / 'summary.json').write_text(json.dumps(summary, indent=1))
     return summary, stage2_markdown(summary)
 
@@ -578,6 +594,13 @@ def stage2_markdown(summary):
     for p in summary['pooled']:
         cells = [f"{fmt(p[c]['ci'])} ({p[c]['wins']}↑ {p[c]['losses']}↓)" for c in COMPARISONS]
         md.append(f"| {p['members']} | {p['objective']} | {p['budget']} | " + ' | '.join(cells) + ' |')
+    if summary.get('cost_matched'):
+        md += ['\n### Roughly cost-matched: HNC bank of 4 minus independent ensemble of 2 (points)\n',
+               '| objective | labels | ' + ' | '.join(p['table'] for p in summary['cost_matched'][0]['tables'])
+               + ' | pooled (↑/↓) |', '|' + '---|' * (len(summary['cost_matched'][0]['tables']) + 3)]
+        for c in summary['cost_matched']:
+            md.append(f"| {c['objective']} | {c['budget']} | " + ' | '.join(fmt(p['diff']) for p in c['tables'])
+                      + f" | {fmt(c['pooled'])} ({c['wins']}↑ {c['losses']}↓) |")
     md += ['\n### Cost (mean wall seconds, one CPU thread)\n',
            '| table | parameters | anchor s (best step) | independent member s | residual member s (ratio) '
            '| logdet member s (ratio) |', '|' + '---|' * 6]
