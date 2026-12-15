@@ -241,7 +241,12 @@ STAGE2_TABLES = ('synthetic', 'adult', 'california-housing')
 STAGE2_ANCHORS = ('vicreg', 'vime')
 STAGE2 = dict(members=4, steps=20, steering_size=512, step_size=0.2, damping=1e-2, cg_steps=30,
               tolerance_rel=2e-2, objectives=('residual', 'logdet', 'random'), wide_width=512,
-              accept='drift')
+              accept='drift', random_step_size=10.0)
+# A random parameter direction of norm 0.2 barely moves a 600k-parameter network's outputs or
+# taps (stage 2 scout: drift 0, affine R² 1.000), so the random-walk control starts each step
+# at ``random_step_size`` and lets backtracking against the same drift tolerance cut it. Its
+# drift is then close to the steered banks' (compare along drift, not step size).
+MEMBERS = Path('runs/k3_ssl_anchors/members')
 TAP4_ONLY = ('raw', 'raw+anchor', 'anchor_all', 'duplicate_2', 'duplicate_4', 'independent_2',
              'wide', 'residual_2', 'logdet_2', 'random_2')
 
@@ -259,12 +264,12 @@ def load_or_pretrain(pool, objective, lr, seed, table, width=256, models=None):
     return model, log['wall_time']
 
 
-def walk_member(run, t0, rows_out, teacher, objective, generator, cfg, tolerance):
+def walk_member(run, t0, rows_out, teacher, objective, generator, cfg, tolerance, step_size=None):
     t, steps = t0.clone(), []
     output = lambda v: run(v, rows_out)[0]  # noqa: E731
     for s in range(cfg['steps']):
         t, info = continuation_step(t, output, teacher, None if s == 0 else objective,
-                                    damping=cfg['damping'], step_size=cfg['step_size'],
+                                    damping=cfg['damping'], step_size=step_size or cfg['step_size'],
                                     cg_steps=cfg['cg_steps'], tolerance=tolerance,
                                     generator=generator, accept=cfg['accept'])
         steps.append({k: info.get(k) for k in ('accepted', 'drift', 'step_size', 'cg_relative_residual',
@@ -319,10 +324,19 @@ def stage2_unit(args):
             def objective(t, existing=existing):
                 z = run(t, steer)[1][:, last]
                 return logdet_gain(z, existing) if name == 'logdet' else residual_novelty(z, existing)
-            start = time.perf_counter()
-            t, steps = walk_member(run, t0, sx, teacher, None if name == 'random' else objective, g,
-                                   cfg, tolerance)
-            wall = time.perf_counter() - start
+            cache = Path(MEMBERS) / f'{table}_{anchor_objective}_s{seed}_{name}_m{i + 1}.pt'
+            if cache.exists():
+                saved = torch.load(cache)
+                t, steps, wall = saved['theta'], saved['steps'], saved['wall_time']
+                g.set_state(saved['generator'])
+            else:
+                start = time.perf_counter()
+                t, steps = walk_member(run, t0, sx, teacher, None if name == 'random' else objective,
+                                       g, cfg, tolerance,
+                                       cfg['random_step_size'] if name == 'random' else None)
+                wall = time.perf_counter() - start
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                torch.save(dict(theta=t, steps=steps, wall_time=wall, generator=g.get_state()), cache)
             with torch.no_grad():
                 pred = run(t, hx)[0]
                 zp, zh = run(t, pool)[1].numpy(), run(t, hold)[1].numpy()
@@ -344,6 +358,7 @@ def stage2_unit(args):
                 mean_cg_relative_residual=float(np.mean([s['cg_relative_residual'] for s in steps])),
                 max_cg_relative_residual=float(np.max([s['cg_relative_residual'] for s in steps])),
                 mean_cg_iterations=float(np.mean([s['cg_iterations'] for s in steps])),
+                mean_step_size=float(np.mean([s['step_size'] for s in steps])),
                 heldout_teacher_mse=float((pred - hold_teacher).square().mean()),
                 heldout_teacher_mse_rel=float((pred - hold_teacher).square().mean()) / out_var,
                 novelty_out_of_sample=float(residual_novelty(zt, prev_h)),
