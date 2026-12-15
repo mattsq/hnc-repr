@@ -12,7 +12,7 @@ Can one within-table SSL pretraining run be converted into complementary nonline
 | H2 | Partly supported: synthetic, full labels only | [E2](results/e2_h2_pareto/REPORT.md), with [E1](results/e1_h1_sweep/REPORT.md) and [E5](results/e5_h3_structured/REPORT.md) |
 | H3 | Not supported | [E5](results/e5_h3_structured/REPORT.md) |
 
-Solver work is in [E4](results/e4_solver/REPORT.md). The cross-experiment synthesis, with tables that line up comparable cells and mark the probe each number used, is [results/synthesis/REPORT.md](results/synthesis/REPORT.md). Round 2 addresses the open problems round 1 found: the CG-steps disagreement between E2 and E4 (F1), the duplicated-block probe artefact and in-sample novelty inflation (F2), and the weak 300-step anchor (F3).
+Solver work is in [E4](results/e4_solver/REPORT.md). The cross-experiment synthesis, with tables that line up comparable cells and mark the probe each number used, is [results/synthesis/REPORT.md](results/synthesis/REPORT.md). Round 2 addressed the open problems round 1 found: the CG-steps disagreement between E2 and E4 ([F1](results/f1_cg_regimes/REPORT.md): tolerance-dependent, use `cg_steps=50`, compare at matched drift), the duplicated-block probe artefact and in-sample novelty inflation ([F2](results/f2_protocol/REPORT.md): new duplication-invariant tuned probe, no breast-cancer gain survives), and the weak 300-step anchor ([F3](results/f3_strong_anchor/REPORT.md): a stronger anchor helps HNC beat the anchor at full labels on up to 6 of 10 tables, but never a single wider anchor). None of the round 1 statuses above changes; see the "Round 2 update" in the synthesis report.
 
 ## H1: Vanilla continuation adds linear accessibility
 
