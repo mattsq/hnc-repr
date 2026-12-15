@@ -132,6 +132,12 @@ def run_job(job):
             probe_low=float(np.mean([probe([tr.numpy()[i]], [te.numpy()], ytr[i], yte, c=cfg['probe_c'], seed=seed)
                                      for i in data['subsets']])))
     result['rows']['anchor'] = evaluate_bank([t0], run, data, cfg, seed)
+    # Control: exact copies of the anchor at the bank's size. probes.probe scales
+    # each block separately with a fixed C, so duplication alone changes accuracy.
+    for k in (2, 4):
+        row = evaluate_bank([t0] * (k + 1), run, data, cfg, seed)
+        row.pop('heldout_drift_max'); row.pop('heldout_drift_mean')
+        result['rows'][f'duplicate/m{k}'] = row
     start = time.perf_counter()
     independent = [t0]
     for i in range(cfg['members']):
@@ -195,12 +201,16 @@ def summarize(out):
                 for m in ('probe_low', 'probe_full', 'pseudo_heldout', 'pseudo_steering'):
                     diffs[f'{k} - {ref} : {m}'] = paired([r['rows'][k][m] for r in rs],
                                                           [r['rows'][rk][m] for r in rs])
-        for k in keys:  # every bank against the anchor
+        for k in keys:  # every bank against the anchor and the size-matched duplicated anchor
             if k in ('raw', 'anchor'):
                 continue
+            dup = f'duplicate/{k.split("/")[-1]}'
             for m in ('probe_low', 'probe_full', 'pseudo_heldout'):
                 diffs[f'{k} - anchor : {m}'] = paired([r['rows'][k][m] for r in rs],
                                                        [r['rows']['anchor'][m] for r in rs])
+                if dup in rs[0]['rows'] and not k.startswith('duplicate/'):
+                    diffs[f'{k} - duplicate : {m}'] = paired([r['rows'][k][m] for r in rs],
+                                                              [r['rows'][dup][m] for r in rs])
         summary[dataset] = dict(seeds=[r['seed'] for r in rs], means=means, paired=diffs)
     (Path(out) / 'summary.json').write_text(json.dumps(summary, indent=1))
     return summary
@@ -246,7 +256,8 @@ def markdown_tables(summary, metrics=('probe_low', 'probe_full', 'pseudo_heldout
         lines.append('\nPaired differences, pseudotask minus reference (negative is better for pseudo-task losses, positive is better for probes):\n')
         lines.append('| comparison | ' + ' | '.join(metrics) + ' |')
         lines.append('|' + '---|' * (len(metrics) + 1))
-        rows = sorted({k.split(' : ')[0] for k in s['paired'] if k.startswith('pseudotask/')})
+        rows = sorted({k.split(' : ')[0] for k in s['paired']
+                       if k.startswith('pseudotask/') and ' - duplicate' not in k})
         for r in rows:
             lines.append(f'| {r} | ' + ' | '.join(fmt(s['paired'][f'{r} : {x}']) for x in metrics) + ' |')
         lines.append('\nEvery bank minus anchor:\n')
@@ -257,4 +268,11 @@ def markdown_tables(summary, metrics=('probe_low', 'probe_full', 'pseudo_heldout
                 continue
             lines.append(f'| {k} | ' + ' | '.join(fmt(s['paired'][f'{k} - anchor : {x}'])
                                                    for x in ('probe_low', 'probe_full', 'pseudo_heldout')) + ' |')
+        lines.append('\nEvery bank minus the duplicated anchor of the same size (anchor repeated 3 or 5 times):\n')
+        lines.append('| bank | probe_low | probe_full | pseudo_heldout |')
+        lines.append('|---|---|---|---|')
+        for k in s['means']:
+            if f'{k} - duplicate : probe_low' in s['paired']:
+                lines.append(f'| {k} | ' + ' | '.join(fmt(s['paired'][f'{k} - duplicate : {x}'])
+                                                       for x in ('probe_low', 'probe_full', 'pseudo_heldout')) + ' |')
     return '\n'.join(lines)
