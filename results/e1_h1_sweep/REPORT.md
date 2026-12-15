@@ -229,5 +229,5 @@ Added after the E2 thread found that, with the fixed C = 1 in `probes.probe`, co
 
 ## Notes for the README (for a later merge)
 
-- `hnc_repr.evaluation.tuned_probe` provides nested-tuned probes (accuracy, AUROC, log loss) and `sample_label_budget` provides class-covering label draws; E2 can switch from fixed C = 1 to these.
+- `hnc_repr.evaluation.tuned_probe` provides nested-tuned probes (accuracy, AUROC, log loss) and `sample_label_budget` provides class-covering label draws. E2 and E5 were run before this merged and still use fixed C = 1; round 2 brief F2 sets the new default. (Collected into the README, "Running the experiments" and "Known pitfalls".)
 - `python -m hnc_repr.experiments.h1_sweep` and `python -m hnc_repr.experiments.h1_report` reproduce this report.

@@ -163,6 +163,8 @@ This table is for members = 4. In-sample novelty is on the steering rows; out-of
 
 ## Notes for the README / later merge
 
+Collected into the README ("Known pitfalls", "Solver diagnostics and the CG caveat"); cross-experiment context is in [../synthesis/REPORT.md](../synthesis/REPORT.md).
+
 - Add the duplicate-anchor control (or tuned C) to any "bank versus anchor" comparison.
 - Report out-of-sample novelty on rows disjoint from steering. Steering-row novelty is biased upwards by 1.2 to 1.9 times for novelty-seeking objectives.
 - Logdet is the strongest objective for full-label gain per unit drift in this pilot. CKA is safer at 64 labels. Residual novelty can buy large out-of-sample novelty that doesn't help probes.
