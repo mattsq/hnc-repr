@@ -441,6 +441,41 @@ def plot(summary, out, budgets):
         plt.close(fig)
 
 
+def plot_combined(sweeps, path, budget='full', k=4):
+    """Overlay Pareto fronts of several sweeps (dict label -> summary dir) for each dataset."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    colours = {'cka': '#1f77b4', 'residual': '#d62728', 'logdet': '#2ca02c', 'random': '#7f7f7f',
+               'perturb_restore': '#9467bd', 'distill': '#ff7f0e'}
+    styles = ['-', '--', ':']
+    summaries = {label: json.loads((Path(d) / 'summary.json').read_text())['summary'] for label, d in sweeps.items()}
+    datasets = sorted({s['dataset'] for v in summaries.values() for s in v})
+    fig, axes = plt.subplots(1, len(datasets), figsize=(6.5*len(datasets) + 2.5, 4.8), squeeze=False)
+    for ax, dataset in zip(axes[0], datasets):
+        for (label, summary), ls in zip(summaries.items(), styles):
+            for method, colour in colours.items():
+                pts = [(s['heldout_teacher_mse'][0], s[f'gain_vs_anchor_{budget}'][0]*100) for s in summary
+                       if s['dataset'] == dataset and s['k'] == k and s['method'] == method]
+                front = pareto_front(pts)
+                if front:
+                    ax.plot(*zip(*front), c=colour, ls=ls, marker='o', ms=3, lw=1.3,
+                            label=f'{method} ({label})')
+            for s in summary:
+                if s['dataset'] == dataset and s['k'] == k and s['method'] == 'independent' and ls == '-':
+                    ax.scatter([s['heldout_teacher_mse'][0]], [s[f'gain_vs_anchor_{budget}'][0]*100],
+                               marker='*', s=120, c='k', label='independent ensemble', zorder=5)
+                if s['dataset'] == dataset and s['k'] == k and s['method'] == 'duplicate' and ls == '-':
+                    ax.axhline(s[f'gain_vs_anchor_{budget}'][0]*100, c='#8c564b', ls='--', lw=1,
+                               label='duplicate anchor (control)')
+        ax.set_xscale('log'); ax.axhline(0, c='k', lw=.5, ls=':')
+        ax.set_title(f'{dataset}, members={k}, labels={budget}: Pareto fronts')
+        ax.set_xlabel('held-out teacher MSE (mean over members)')
+        ax.set_ylabel('probe accuracy gain over anchor (points)')
+    axes[0][-1].legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1))
+    fig.tight_layout(); fig.savefig(path, dpi=110); plt.close(fig)
+
+
 def analyze(out):
     units = load_units(out)
     rows = collect(units)
@@ -524,7 +559,7 @@ def markdown_tables(out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('command', choices=['run', 'analyze'])
+    p.add_argument('command', choices=['run', 'analyze', 'combine'])
     p.add_argument('--out', default='results/e2_h2_pareto')
     p.add_argument('--datasets', nargs='+', default=['synthetic', 'breast-cancer'])
     p.add_argument('--seeds', nargs='+', type=int, default=[0, 1, 2, 3, 4])
@@ -538,6 +573,12 @@ def main():
     args = p.parse_args()
     if args.command == 'analyze':
         analyze(args.out)
+        return
+    if args.command == 'combine':
+        sweeps = {'10 steps': args.out, '40 steps': f'{args.out}/steps40', '10 steps, CG 50': f'{args.out}/cg50'}
+        sweeps = {k: v for k, v in sweeps.items() if (Path(v) / 'summary.json').exists()}
+        for budget in ('full', f'l{args.label_budget}'):
+            plot_combined(sweeps, Path(args.out) / f'pareto_combined_{budget}.png', budget=budget)
         return
     cfg = {k: getattr(args, k) for k in DEFAULTS}
     cfg['tolerances'], cfg['step_sizes'] = args.tolerances, args.step_sizes
