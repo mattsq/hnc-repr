@@ -304,7 +304,14 @@ def probe_unit(args):
                 sets[f'anchor+{name}{k}'] = [anchor_f] + member_f[:k]
     diag['anchor/head_singular_values'] = head_spectrum(run, theta0).tolist()
     for name, blocks in sets.items():
-        if len(blocks) > 1 and name not in tasks:
+        if name in tasks:
+            continue
+        if name == 'dup4':
+            # The logistic probe is exactly duplication-invariant (total scaling); only ridge
+            # (block scaling) can differ, so score ridge tasks only.
+            tasks[name] = ridge_tasks
+        elif not (name in ('anchor', 'raw', 'wider') or name.endswith(f'@{STEPS}')):
+            # The s1_bin sanity task is scored on the anchor, raw, wider anchor and members only.
             tasks[name] = no_sanity
     scores = {}
     for name, blocks in sets.items():
@@ -549,7 +556,8 @@ def main(argv=None):
         for info in _run(walk_unit, walk_jobs(a.runs, a.seeds), a.workers):
             print(json.dumps(info), flush=True)
     elif a.stage == 'probe':
-        jobs = [(s, k, a.runs) for s in a.seeds for k in WALKS]
+        # Supervised (A) units are the longest; start them first.
+        jobs = [(s, k, a.runs) for k in WALKS for s in a.seeds]
         for info in _run(probe_unit, jobs, a.workers):
             print(json.dumps(info), flush=True)
     else:
