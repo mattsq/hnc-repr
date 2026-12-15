@@ -77,7 +77,7 @@ Signals worth following up, not claims:
 
 ## Notes for the README (for a later merge)
 
-- `data/` is in `.gitignore`, so the manifests were committed with `git add -f`. Adding `!data/manifests/` (after un-ignoring `data/`) or moving the cache rule to `data/cache/` would make later edits less surprising. Source files are cached in `~/.cache/hnc-repr` (override with `HNC_DATA_CACHE`).
+- `data/` is in `.gitignore`, so the manifests were committed with `git add -f`; `runs/` is ignored too, so `results/e3_benchmark/runs/*.json` were force-added as well. Adding `!data/manifests/` (after un-ignoring `data/`) or moving the cache rule to `data/cache/` would make later edits less surprising. Source files are cached in `~/.cache/hnc-repr` (override with `HNC_DATA_CACHE`).
 - Commands: `python -m hnc_repr.datasets verify`, `python -m hnc_repr.datasets list`, `python -m hnc_repr.experiments.run_benchmark --seeds 0 1 2 3 4 --jobs 4`, and `--summarise` to rebuild the table.
 - `hnc_repr/experiments/` has no `__init__.py` in this branch (E1 adds one); it imports fine as a namespace package.
 
