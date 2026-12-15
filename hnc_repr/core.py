@@ -176,7 +176,7 @@ def continuation_step(theta, output, target, objective, *, damping=1e-3,
                       tolerance=1e-4, min_step=1e-6, generator=None,
                       relative_damping=None, power_iterations=8,
                       precondition=None, diagonal_probes=4,
-                      diagnostics=False, state=None):
+                      diagnostics=False, state=None, accept='objective'):
     """Ascent step, restoration and backtracking. Step size is absolute L2 norm.
 
     Optional, backward-compatible extensions:
@@ -195,9 +195,18 @@ def continuation_step(theta, output, target, objective, *, damping=1e-3,
       instead of ``generator``, so ascent directions stay paired across solver
       settings.
 
-    Any of these options implies ``diagnostics``.
+    * ``accept``: ``'objective'`` (default) accepts a restored step only if the
+      teacher drift is within ``tolerance`` and the steering objective has not
+      decreased. ``'drift'`` accepts on the drift tolerance alone, as in the
+      paper's Algorithm 1, so a walk can pass through steps that lower the
+      objective. The info dict records ``objective_decreased`` either way.
+
+    Any of these options, including ``accept='drift'``, implies ``diagnostics``.
     """
-    if relative_damping is not None or precondition is not None or state is not None:
+    if accept not in ('objective', 'drift'):
+        raise ValueError("accept must be 'objective' or 'drift'")
+    if (relative_damping is not None or precondition is not None or state is not None
+            or accept != 'objective'):
         diagnostics = True
     if not diagnostics:
         return _continuation_step_legacy(theta, output, target, objective, damping=damping,
@@ -243,7 +252,8 @@ def continuation_step(theta, output, target, objective, *, damping=1e-3,
     if not torch.isfinite(d).all() or d.norm() < 1e-12:
         diag.update(restore_iterations=0, backtracks=0, line_search_halvings=0,
                     time_restore=0.0, wall_time=time.perf_counter() - wall)
-        return theta, {'accepted': False, 'drift': float(drift(theta)), 'step_size': 0.0, **diag}
+        return theta, {'accepted': False, 'drift': float(drift(theta)), 'step_size': 0.0,
+                       'objective_decreased': False, **diag}
     d = d / d.norm()
     drift_grad = grad(drift)
     old_score = float(objective(theta)) if objective is not None else None
@@ -267,14 +277,16 @@ def continuation_step(theta, output, target, objective, *, damping=1e-3,
                 halvings += 1
         loss = float(drift(t))
         score = float(objective(t)) if objective is not None else None
-        if loss <= tolerance and (score is None or score >= old_score - 1e-7):
-            result = t, {'accepted': True, 'drift': loss, 'step_size': eta, 'objective': score}
+        decreased = score is not None and score < old_score - 1e-7
+        if loss <= tolerance and (accept == 'drift' or not decreased):
+            result = t, {'accepted': True, 'drift': loss, 'step_size': eta, 'objective': score,
+                         'objective_decreased': decreased}
             break
         eta *= 0.5
         backtracks += 1
     if result is None:
         result = theta, {'accepted': False, 'drift': float(drift(theta)), 'step_size': 0.0,
-                         'objective': old_score}
+                         'objective': old_score, 'objective_decreased': False}
     diag.update(restore_iterations=restores, backtracks=backtracks, line_search_halvings=halvings,
                 time_restore=time.perf_counter() - start, wall_time=time.perf_counter() - wall)
     result[1].update(diag)
