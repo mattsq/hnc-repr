@@ -234,13 +234,104 @@ def projected_curvature(output, theta, direction):
     return float(u.dot(gv(u)) / u.dot(u))
 
 
+def gauss_newton_matrix(output, theta, chunk=512, info=None):
+    """Dense G = J.T J / n for the mean-MSE drift of ``output`` at ``theta``.
+
+    ``output`` is a callable of theta, or a list of callables each covering a
+    disjoint subset of rows (their outputs together are the preserved output;
+    n is the total output count). Splitting by rows makes assembly much
+    cheaper, because each one-hot cotangent then only back-propagates through
+    its own rows. Jacobian rows are formed ``chunk`` at a time by vectorised
+    VJPs and never stored whole. Practical up to about 2e4 parameters.
+    """
+    from torch.func import vmap
+    outputs = output if isinstance(output, (list, tuple)) else [output]
+    theta = theta.detach()
+    p = theta.numel()
+    G = torch.zeros(p, p, dtype=torch.float64)
+    total = 0
+    start = time.perf_counter()
+    for out in outputs:
+        y, pullback = vjp(out, theta)
+        m = y.numel()
+        total += m
+        for lo in range(0, m, chunk):
+            hi = min(m, lo + chunk)
+            eye = torch.zeros(hi - lo, m, dtype=y.dtype, device=y.device)
+            eye[torch.arange(hi - lo), torch.arange(lo, hi)] = 1
+            rows = vmap(lambda u: pullback(u.reshape(y.shape))[0])(eye).detach().double()
+            G += rows.T @ rows
+    _add_time(info, 'time_gauss_newton', start)
+    return (G / total).to(theta.dtype), total
+
+
+def exact_soft_project(G, direction, damping, eig=None):
+    """Exact (I + G / damping)^-1 direction by eigendecomposition of dense ``G``.
+
+    Without ``eig`` it uses a Cholesky solve (several times cheaper than an
+    eigendecomposition); pass ``eig=(values, vectors)`` from
+    ``torch.linalg.eigh(G)`` to reuse a decomposition instead.
+    Computed in float64 and returned in the direction's dtype.
+    """
+    if damping <= 0:
+        raise ValueError("damping must be positive")
+    g = direction.detach().double()
+    if eig is None:
+        A = torch.eye(G.shape[0], dtype=torch.float64) + G.double() / damping
+        A = (A + A.T) / 2
+        return torch.cholesky_solve(g[:, None], torch.linalg.cholesky(A))[:, 0].to(direction.dtype)
+    w, V = eig[0].double(), eig[1].double()
+    coef = (V.T @ g) / (1 + w.clamp_min(0) / damping)
+    return (V @ coef).to(direction.dtype)
+
+
+def output_kernel(output, theta, chunk=256):
+    """Dense output-space kernel K = J J.T (m x m, float64) of ``output`` at ``theta``."""
+    from torch.func import vmap
+    theta = theta.detach()
+    y, pullback = vjp(output, theta)
+    m = y.numel()
+    jt = lambda u: pullback(u.reshape(y.shape))[0]  # noqa: E731
+    jv = lambda v: jvp(output, (theta,), (v,))[1].reshape(-1)  # noqa: E731
+    K = torch.zeros(m, m, dtype=torch.float64)
+    for lo in range(0, m, chunk):
+        hi = min(m, lo + chunk)
+        eye = torch.zeros(hi - lo, m, dtype=y.dtype)
+        eye[torch.arange(hi - lo), torch.arange(lo, hi)] = 1
+        K[lo:hi] = vmap(lambda u: jv(jt(u)))(eye).detach().double()
+    return (K + K.T) / 2
+
+
+def woodbury_soft_project(output, theta, direction, damping, chunk=256, info=None, kernel=None):
+    """Exact (I + J.T J / (m * damping))^-1 direction through the m x m output-space system.
+
+    d = g - J.T (m * damping * I + J J.T)^-1 J g. ``output`` should cover a row
+    subsample small enough that the m x m kernel fits (m up to a few thousand);
+    the result is the exact projection for that subsampled constraint, not for
+    the full steering set. Pass ``kernel`` (from ``output_kernel``) to reuse K
+    across directions or dampings at the same ``theta``.
+    """
+    theta = theta.detach()
+    start = time.perf_counter()
+    y, pullback = vjp(output, theta)
+    m = y.numel()
+    K = output_kernel(output, theta, chunk) if kernel is None else kernel
+    g = direction.detach()
+    rhs = jvp(output, (theta,), (g,))[1].reshape(-1).detach().double()
+    u = torch.linalg.solve(K + m * damping * torch.eye(m, dtype=torch.float64), rhs)
+    d = g - pullback(u.to(y.dtype).reshape(y.shape))[0].detach()
+    _add_time(info, 'time_woodbury', start)
+    return d
+
+
 def continuation_step(theta, output, target, objective, *, damping=1e-3,
                       step_size=0.05, cg_steps=20, restore_steps=6,
                       tolerance=1e-4, min_step=1e-6, generator=None,
                       relative_damping=None, power_iterations=8,
                       precondition=None, diagonal_probes=4,
                       diagnostics=False, state=None, accept='objective',
-                      cg_history=False, curvature=False):
+                      cg_history=False, curvature=False, projection='cg',
+                      exact_outputs=None):
     """Ascent step, restoration and backtracking. Step size is absolute L2 norm.
 
     Optional, backward-compatible extensions:
@@ -270,12 +361,24 @@ def continuation_step(theta, output, target, objective, *, damping=1e-3,
       ``projected_curvature``, the Rayleigh quotients of the raw ascent direction
       and of the projected direction under G (two extra matrix-vector products).
 
+    * ``projection``: ``'cg'`` (default, matrix-free CG), ``'exact'`` (dense
+      G and an eigendecomposition; small models only) or ``'woodbury'`` (exact
+      solve in output space on the rows covered by ``exact_outputs``, which is
+      then required and should be a row subsample). ``exact_outputs`` may also
+      be a list of row-chunk callables for ``'exact'`` (faster assembly of the
+      same G). The info dict then carries ``projection``; CG fields are absent.
+      Damping and acceptance work as for CG.
+
     Any of these options, including ``accept='drift'``, implies ``diagnostics``.
     """
     if accept not in ('objective', 'drift'):
         raise ValueError("accept must be 'objective' or 'drift'")
+    if projection not in ('cg', 'exact', 'woodbury'):
+        raise ValueError("projection must be 'cg', 'exact' or 'woodbury'")
+    if projection == 'woodbury' and exact_outputs is None:
+        raise ValueError("projection='woodbury' needs exact_outputs (a row-subsample output)")
     if (relative_damping is not None or precondition is not None or state is not None
-            or accept != 'objective' or cg_history or curvature):
+            or accept != 'objective' or cg_history or curvature or projection != 'cg'):
         diagnostics = True
     if not diagnostics:
         return _continuation_step_legacy(theta, output, target, objective, damping=damping,
@@ -314,8 +417,17 @@ def continuation_step(theta, output, target, objective, *, damping=1e-3,
         start = time.perf_counter()
         pre = gauss_newton_diagonal(output, theta, diagonal_probes, estimator)
         diag['time_preconditioner'] = time.perf_counter() - start
-    d = soft_project(output, theta, g, used, cg_steps, preconditioner=pre, info=diag,
-                     history=cg_history)
+    diag['projection'] = projection
+    if projection == 'exact':
+        G, _ = gauss_newton_matrix(exact_outputs or output, theta, info=diag)
+        start = time.perf_counter()
+        d = exact_soft_project(G, g, used)
+        diag['time_exact_solve'] = time.perf_counter() - start
+    elif projection == 'woodbury':
+        d = woodbury_soft_project(exact_outputs, theta, g, used, info=diag)
+    else:
+        d = soft_project(output, theta, g, used, cg_steps, preconditioner=pre, info=diag,
+                         history=cg_history)
     diag['projected_cosine'] = float(d.dot(g) / (d.norm() * g.norm() + 1e-30))
     if curvature:
         start = time.perf_counter()
