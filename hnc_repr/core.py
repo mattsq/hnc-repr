@@ -1,18 +1,45 @@
-"""Matrix-free damped Gauss–Newton continuation, not an exact Hessian replica."""
+"""Matrix-free damped Gauss–Newton continuation, not an exact Hessian replica.
+
+The projection solves (I + G / damping) d = g with G = J.T J / n, the
+Gauss–Newton matrix of the mean squared teacher drift. With the default fixed
+``damping`` the cutoff is absolute. ``relative_damping`` instead sets
+``damping = relative_damping * lambda_max(G)``, estimated by power iteration,
+so the cutoff is relative to the curvature spectrum (as in the source paper's
+relative cutoff). All new arguments are optional; the defaults reproduce the
+original behaviour exactly.
+"""
+import time
 import torch
 from torch.func import jvp, vjp, grad
 
 
-def cg(matvec, b, iterations=20, rtol=1e-5):
+def _add_time(info, key, start):
+    if info is not None:
+        info[key] = info.get(key, 0.0) + time.perf_counter() - start
+
+
+def cg(matvec, b, iterations=20, rtol=1e-5, *, preconditioner=None, info=None):
+    """Conjugate gradients for a symmetric positive definite ``matvec``.
+
+    ``preconditioner`` is an optional callable applying M^-1 (for example a
+    Jacobi diagonal). When ``info`` is a dict it receives ``cg_iterations`` and
+    ``cg_relative_residual`` (unpreconditioned residual norm over ||b||).
+    """
+    if preconditioner is not None:
+        return _pcg(matvec, b, iterations, rtol, preconditioner, info)
     x = torch.zeros_like(b)
     r = b.clone()
     p = r.clone()
     rr = r.dot(r)
     initial = rr.sqrt().item()
     if initial == 0:
+        if info is not None:
+            info.update(cg_iterations=0, cg_relative_residual=0.0)
         return x
+    done = 0
     for _ in range(iterations):
         ap = matvec(p)
+        done += 1
         denom = p.dot(ap)
         if not torch.isfinite(denom) or denom <= 0:
             raise FloatingPointError("CG encountered nonpositive/nonfinite curvature")
@@ -21,27 +48,243 @@ def cg(matvec, b, iterations=20, rtol=1e-5):
         r = r - alpha * ap
         new_rr = r.dot(r)
         if new_rr.sqrt().item() <= rtol * initial:
+            rr = new_rr
             break
         p = r + (new_rr / rr) * p
         rr = new_rr
+    if info is not None:
+        info.update(cg_iterations=done, cg_relative_residual=rr.sqrt().item() / initial)
     return x
 
 
-def soft_project(output, theta, direction, damping, iterations=20):
-    """Solve (I + J.T J / (n * damping)) d = direction for mean MSE."""
+def _pcg(matvec, b, iterations, rtol, preconditioner, info):
+    x = torch.zeros_like(b)
+    r = b.clone()
+    initial = r.norm().item()
+    if initial == 0:
+        if info is not None:
+            info.update(cg_iterations=0, cg_relative_residual=0.0)
+        return x
+    z = preconditioner(r)
+    p = z.clone()
+    rz = r.dot(z)
+    done = 0
+    for _ in range(iterations):
+        ap = matvec(p)
+        done += 1
+        denom = p.dot(ap)
+        if not torch.isfinite(denom) or denom <= 0:
+            raise FloatingPointError("CG encountered nonpositive/nonfinite curvature")
+        alpha = rz / denom
+        x = x + alpha * p
+        r = r - alpha * ap
+        if r.norm().item() <= rtol * initial:
+            break
+        z = preconditioner(r)
+        new_rz = r.dot(z)
+        p = z + (new_rz / rz) * p
+        rz = new_rz
+    if info is not None:
+        info.update(cg_iterations=done, cg_relative_residual=r.norm().item() / initial)
+    return x
+
+
+def _gn_operator(output, theta, info=None):
+    """Return (y, G-matvec) for G = J.T J / n, timing JVP and VJP into ``info``."""
+    start = time.perf_counter()
+    y, pullback = vjp(output, theta)
+    _add_time(info, 'time_vjp', start)
+    n = y.numel()
+    def gv(v):
+        s = time.perf_counter()
+        _, jv = jvp(output, (theta,), (v,))
+        _add_time(info, 'time_jvp', s)
+        s = time.perf_counter()
+        out = pullback(jv)[0]
+        _add_time(info, 'time_vjp', s)
+        return out / n
+    return y, pullback, gv
+
+
+def top_eigenvalue(output, theta, iterations=10, generator=None, start=None, info=None):
+    """Power-iteration estimate of the top eigenvalue of G = J.T J / n.
+
+    Returns ``(eigenvalue, eigenvector)``; pass the vector back as ``start`` to
+    warm-start the next estimate. The Rayleigh quotient is a lower bound.
+    """
+    theta = theta.detach()
+    _, _, gv = _gn_operator(output, theta, info)
+    v = start if start is not None else torch.randn(
+        theta.shape, device=theta.device, dtype=theta.dtype, generator=generator)
+    v = v / v.norm()
+    value = 0.0
+    for _ in range(max(1, iterations)):
+        w = gv(v).detach()
+        value = float(v.dot(w))
+        norm = w.norm()
+        if not torch.isfinite(norm) or norm == 0:
+            break
+        v = w / norm
+    return value, v
+
+
+def gauss_newton_diagonal(output, theta, probes=4, generator=None, info=None):
+    """Unbiased estimate of diag(J.T J / n) from Rademacher output probes (VJPs only)."""
+    theta = theta.detach()
+    start = time.perf_counter()
+    y, pullback = vjp(output, theta)
+    total = torch.zeros_like(theta)
+    for _ in range(probes):
+        u = torch.randint(0, 2, y.shape, generator=generator, device=y.device).to(y.dtype) * 2 - 1
+        total += pullback(u)[0].detach().square()
+    _add_time(info, 'time_vjp', start)
+    return total / (probes * y.numel())
+
+
+def soft_project(output, theta, direction, damping, iterations=20, *,
+                 preconditioner=None, info=None, rtol=1e-5):
+    """Solve (I + J.T J / (n * damping)) d = direction for mean MSE.
+
+    ``preconditioner`` may be a tensor holding diag(J.T J / n); it is turned
+    into a Jacobi preconditioner for the damped operator.
+    """
     if damping <= 0:
         raise ValueError("damping must be positive")
-    y, pullback = vjp(output, theta)
+    if info is None:
+        y, pullback = vjp(output, theta)
+        def mv(v):
+            _, jv = jvp(output, (theta,), (v,))
+            return (v + pullback(jv)[0] / (y.numel() * damping)).detach()
+        return cg(mv, direction.detach(), iterations)
+    _, _, gv = _gn_operator(output, theta, info)
     def mv(v):
-        _, jv = jvp(output, (theta,), (v,))
-        return (v + pullback(jv)[0] / (y.numel() * damping)).detach()
-    return cg(mv, direction.detach(), iterations)
+        return (v + gv(v) / damping).detach()
+    apply = None
+    if preconditioner is not None:
+        inverse = 1.0 / (1.0 + preconditioner.detach() / damping)
+        apply = lambda r: r * inverse
+    start = time.perf_counter()
+    cg_info = {}
+    d = cg(mv, direction.detach(), iterations, rtol, preconditioner=apply, info=cg_info)
+    _add_time(info, 'time_cg', start)
+    info.update(cg_info)
+    return d
 
 
 def continuation_step(theta, output, target, objective, *, damping=1e-3,
                       step_size=0.05, cg_steps=20, restore_steps=6,
-                      tolerance=1e-4, min_step=1e-6, generator=None):
-    """Ascent step, restoration and backtracking. Step size is absolute L2 norm."""
+                      tolerance=1e-4, min_step=1e-6, generator=None,
+                      relative_damping=None, power_iterations=8,
+                      precondition=None, diagonal_probes=4,
+                      diagnostics=False, state=None):
+    """Ascent step, restoration and backtracking. Step size is absolute L2 norm.
+
+    Optional, backward-compatible extensions:
+
+    * ``relative_damping``: if set, damping = relative_damping * lambda_max(G),
+      with lambda_max from ``power_iterations`` power iterations. ``damping`` is
+      then ignored.
+    * ``precondition='jacobi'``: Jacobi-preconditioned CG using a Hutchinson
+      estimate of diag(G) from ``diagonal_probes`` VJPs.
+    * ``diagnostics=True``: the info dict also carries CG iterations, final CG
+      relative residual, restoration iterations, backtracking counts, the
+      damping used, the eigenvalue estimate and wall time split into
+      gradient, power iteration, JVP, VJP, CG and restoration.
+    * ``state``: a dict reused across calls to warm-start power iteration. If it
+      holds a ``'generator'``, power iteration and diagonal probes draw from it
+      instead of ``generator``, so ascent directions stay paired across solver
+      settings.
+
+    Any of these options implies ``diagnostics``.
+    """
+    if relative_damping is not None or precondition is not None or state is not None:
+        diagnostics = True
+    if not diagnostics:
+        return _continuation_step_legacy(theta, output, target, objective, damping=damping,
+            step_size=step_size, cg_steps=cg_steps, restore_steps=restore_steps,
+            tolerance=tolerance, min_step=min_step, generator=generator)
+    if precondition not in (None, 'jacobi'):
+        raise ValueError("precondition must be None or 'jacobi'")
+    if relative_damping is not None and relative_damping <= 0:
+        raise ValueError("relative_damping must be positive")
+    wall = time.perf_counter()
+    theta = theta.detach()
+    target = target.detach()
+    diag = {}
+    def drift(t):
+        return (output(t) - target).square().mean() / 2
+    start = time.perf_counter()
+    g = grad(objective)(theta).detach() if objective is not None else torch.randn(
+        theta.shape, device=theta.device, dtype=theta.dtype, generator=generator)
+    if g.norm() < 1e-12:
+        g = torch.randn(theta.shape, device=theta.device, dtype=theta.dtype, generator=generator)
+    diag['time_gradient'] = time.perf_counter() - start
+    estimator = state.get('generator', generator) if state is not None else generator
+    used = damping
+    if relative_damping is not None:
+        start = time.perf_counter()
+        warm = state.get('eigenvector') if state is not None else None
+        lam, vec = top_eigenvalue(output, theta, power_iterations, estimator, warm)
+        if state is not None:
+            state['eigenvector'] = vec
+        diag['time_power'] = time.perf_counter() - start
+        diag['top_eigenvalue'] = lam
+        used = relative_damping * max(lam, 1e-12)
+    diag['damping'] = used
+    pre = None
+    if precondition == 'jacobi':
+        start = time.perf_counter()
+        pre = gauss_newton_diagonal(output, theta, diagonal_probes, estimator)
+        diag['time_preconditioner'] = time.perf_counter() - start
+    d = soft_project(output, theta, g, used, cg_steps, preconditioner=pre, info=diag)
+    diag['projected_cosine'] = float(d.dot(g) / (d.norm() * g.norm() + 1e-30))
+    diag.setdefault('time_jvp', 0.0)
+    diag.setdefault('time_vjp', 0.0)
+    if not torch.isfinite(d).all() or d.norm() < 1e-12:
+        diag.update(restore_iterations=0, backtracks=0, line_search_halvings=0,
+                    time_restore=0.0, wall_time=time.perf_counter() - wall)
+        return theta, {'accepted': False, 'drift': float(drift(theta)), 'step_size': 0.0, **diag}
+    d = d / d.norm()
+    drift_grad = grad(drift)
+    old_score = float(objective(theta)) if objective is not None else None
+    eta = step_size
+    restores = backtracks = halvings = 0
+    start = time.perf_counter()
+    result = None
+    while eta >= min_step:
+        t = (theta + eta*d).detach()
+        for _ in range(restore_steps):
+            restores += 1
+            loss = drift(t).detach()
+            rg = drift_grad(t).detach()
+            alpha = 1.0
+            for _ in range(12):
+                proposal = (t - alpha*rg).detach()
+                if drift(proposal) <= loss:
+                    t = proposal
+                    break
+                alpha *= 0.5
+                halvings += 1
+        loss = float(drift(t))
+        score = float(objective(t)) if objective is not None else None
+        if loss <= tolerance and (score is None or score >= old_score - 1e-7):
+            result = t, {'accepted': True, 'drift': loss, 'step_size': eta, 'objective': score}
+            break
+        eta *= 0.5
+        backtracks += 1
+    if result is None:
+        result = theta, {'accepted': False, 'drift': float(drift(theta)), 'step_size': 0.0,
+                         'objective': old_score}
+    diag.update(restore_iterations=restores, backtracks=backtracks, line_search_halvings=halvings,
+                time_restore=time.perf_counter() - start, wall_time=time.perf_counter() - wall)
+    result[1].update(diag)
+    return result
+
+
+def _continuation_step_legacy(theta, output, target, objective, *, damping=1e-3,
+                              step_size=0.05, cg_steps=20, restore_steps=6,
+                              tolerance=1e-4, min_step=1e-6, generator=None):
+    """The original solver, kept verbatim so default calls are bit-for-bit unchanged."""
     theta = theta.detach()
     target = target.detach()
     def drift(t):

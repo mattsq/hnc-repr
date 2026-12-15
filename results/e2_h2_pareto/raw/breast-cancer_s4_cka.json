@@ -1,0 +1,924 @@
+{
+ "dataset": "breast-cancer",
+ "seed": 4,
+ "method": "cka",
+ "cfg": {
+  "members": 4,
+  "steps": 10,
+  "pretrain_steps": 300,
+  "width": 64,
+  "embedding": 16,
+  "steering_size": 256,
+  "cg_steps": 12,
+  "damping": 0.001,
+  "corruption": 0.3,
+  "probe_c": 1.0,
+  "repeats": 10,
+  "label_budget": 64
+ },
+ "split_sizes": [
+  227,
+  114,
+  57,
+  85,
+  86
+ ],
+ "steering_rows": 114,
+ "oos_rows": 284,
+ "probe_pool": 171,
+ "pretrain_time": 1.1499076489999425,
+ "anchor": {
+  "full": 0.9325581395348838,
+  "l64": 0.9232558139534884
+ },
+ "records": [
+  {
+   "config": {
+    "tolerance": 1e-05,
+    "step_size": 0.05
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 1.5739783490000718,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 5.978621993563138e-05,
+     "steering_teacher_mse": 1.971033816516865e-05,
+     "heldout_reconstruction_mse": 0.5333300232887268,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00010479852790012956,
+     "novelty_out_of_sample": 9.34571071411483e-05,
+     "novelty_holdout_only": 9.150445839622989e-05,
+     "cka_to_anchor": 0.9862455129623413,
+     "relative_weight_distance": 0.025644680485129356
+    },
+    {
+     "member": 2,
+     "wall_time": 0.8450383619999684,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 6.506939098471776e-05,
+     "steering_teacher_mse": 1.9928145775338635e-05,
+     "heldout_reconstruction_mse": 0.5355637073516846,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 8.473931666230783e-05,
+     "novelty_out_of_sample": 9.617069736123085e-05,
+     "novelty_holdout_only": 8.386584522668272e-05,
+     "cka_to_anchor": 0.982057511806488,
+     "relative_weight_distance": 0.023738743737339973
+    },
+    {
+     "member": 3,
+     "wall_time": 1.3519264169999587,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 6.866792682558298e-05,
+     "steering_teacher_mse": 1.9589680960052647e-05,
+     "heldout_reconstruction_mse": 0.5351687669754028,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 4.207049641991034e-05,
+     "novelty_out_of_sample": 5.181163578527048e-05,
+     "novelty_holdout_only": 3.8059228245401755e-05,
+     "cka_to_anchor": 0.9818817377090454,
+     "relative_weight_distance": 0.025176571682095528
+    },
+    {
+     "member": 4,
+     "wall_time": 2.4344528470001023,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 5.932895510341041e-05,
+     "steering_teacher_mse": 1.9395371054997668e-05,
+     "heldout_reconstruction_mse": 0.5327690839767456,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 4.121848542126827e-05,
+     "novelty_out_of_sample": 4.097832425031811e-05,
+     "novelty_holdout_only": 2.8038597520207986e-05,
+     "cka_to_anchor": 0.9787368774414062,
+     "relative_weight_distance": 0.02671634778380394
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9534883720930234,
+     "l64": 0.9383720930232557
+    },
+    "4": {
+     "full": 0.9569767441860465,
+     "l64": 0.9453488372093023
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 1e-05,
+    "step_size": 0.1
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 1.5819037660000959,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 6.03989974479191e-05,
+     "steering_teacher_mse": 1.954663821379654e-05,
+     "heldout_reconstruction_mse": 0.5337284803390503,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00010390418901806697,
+     "novelty_out_of_sample": 9.471154044149444e-05,
+     "novelty_holdout_only": 9.117422450799495e-05,
+     "cka_to_anchor": 0.9867892265319824,
+     "relative_weight_distance": 0.02637343481183052
+    },
+    {
+     "member": 2,
+     "wall_time": 2.4174010140000064,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 6.856182153569534e-05,
+     "steering_teacher_mse": 1.9569530195440166e-05,
+     "heldout_reconstruction_mse": 0.5354289412498474,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 8.05999879958108e-05,
+     "novelty_out_of_sample": 9.317806689068675e-05,
+     "novelty_holdout_only": 8.180912118405104e-05,
+     "cka_to_anchor": 0.9824777841567993,
+     "relative_weight_distance": 0.02475484274327755
+    },
+    {
+     "member": 3,
+     "wall_time": 2.281366167999977,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 6.541160837514326e-05,
+     "steering_teacher_mse": 1.9477494788588956e-05,
+     "heldout_reconstruction_mse": 0.5340273976325989,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 5.196508573135361e-05,
+     "novelty_out_of_sample": 6.375180237228051e-05,
+     "novelty_holdout_only": 5.0825197831727564e-05,
+     "cka_to_anchor": 0.9903331995010376,
+     "relative_weight_distance": 0.02440422773361206
+    },
+    {
+     "member": 4,
+     "wall_time": 1.3466032240000914,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 6.368770118569955e-05,
+     "steering_teacher_mse": 1.9736686226679012e-05,
+     "heldout_reconstruction_mse": 0.5343383550643921,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 3.525202555465512e-05,
+     "novelty_out_of_sample": 4.4019772758474573e-05,
+     "novelty_holdout_only": 3.558108801371418e-05,
+     "cka_to_anchor": 0.9864467978477478,
+     "relative_weight_distance": 0.025436468422412872
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9534883720930234,
+     "l64": 0.9383720930232557
+    },
+    "4": {
+     "full": 0.9569767441860465,
+     "l64": 0.9453488372093023
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 1e-05,
+    "step_size": 0.2
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 2.0304649930001233,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 6.208520790096372e-05,
+     "steering_teacher_mse": 1.9921029888791963e-05,
+     "heldout_reconstruction_mse": 0.5344836711883545,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 0.00010312535596312955,
+     "novelty_out_of_sample": 9.505256457487121e-05,
+     "novelty_holdout_only": 9.151531412499025e-05,
+     "cka_to_anchor": 0.9907084703445435,
+     "relative_weight_distance": 0.027837155386805534
+    },
+    {
+     "member": 2,
+     "wall_time": 1.7550499419999142,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 7.44554417906329e-05,
+     "steering_teacher_mse": 1.9937762772315182e-05,
+     "heldout_reconstruction_mse": 0.5350505709648132,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 7.114816980902106e-05,
+     "novelty_out_of_sample": 8.20321511127986e-05,
+     "novelty_holdout_only": 7.372893742285669e-05,
+     "cka_to_anchor": 0.9878774881362915,
+     "relative_weight_distance": 0.02729206532239914
+    },
+    {
+     "member": 3,
+     "wall_time": 2.4916690400000334,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 6.420488352887332e-05,
+     "steering_teacher_mse": 1.9901273844880052e-05,
+     "heldout_reconstruction_mse": 0.5337048172950745,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 4.840899782720953e-05,
+     "novelty_out_of_sample": 5.590501314145513e-05,
+     "novelty_holdout_only": 4.749300205730833e-05,
+     "cka_to_anchor": 0.9943336844444275,
+     "relative_weight_distance": 0.02728263847529888
+    },
+    {
+     "member": 4,
+     "wall_time": 2.0714305760000116,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 5.213446274865419e-05,
+     "steering_teacher_mse": 1.9536561012500897e-05,
+     "heldout_reconstruction_mse": 0.5341097116470337,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 2.9889453799114563e-05,
+     "novelty_out_of_sample": 3.646612822194584e-05,
+     "novelty_holdout_only": 2.99278963211691e-05,
+     "cka_to_anchor": 0.9909704923629761,
+     "relative_weight_distance": 0.02719936892390251
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9523255813953491,
+     "l64": 0.9383720930232557
+    },
+    "4": {
+     "full": 0.9569767441860465,
+     "l64": 0.9453488372093023
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 0.0001,
+    "step_size": 0.05
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 0.6632709380000961,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.00016673085337970406,
+     "steering_teacher_mse": 5.8217672631144524e-05,
+     "heldout_reconstruction_mse": 0.5324967503547668,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00014148828631732613,
+     "novelty_out_of_sample": 0.00012686465925071388,
+     "novelty_holdout_only": 0.0001074333704309538,
+     "cka_to_anchor": 0.967326819896698,
+     "relative_weight_distance": 0.042439159005880356
+    },
+    {
+     "member": 2,
+     "wall_time": 1.004431041000089,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0002351951552554965,
+     "steering_teacher_mse": 7.890464621596038e-05,
+     "heldout_reconstruction_mse": 0.5368595123291016,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00019544511451385915,
+     "novelty_out_of_sample": 0.00024961394956335425,
+     "novelty_holdout_only": 0.00020359687914606184,
+     "cka_to_anchor": 0.9312347769737244,
+     "relative_weight_distance": 0.04304862394928932
+    },
+    {
+     "member": 3,
+     "wall_time": 0.905722649999916,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0003022603050339967,
+     "steering_teacher_mse": 6.986642983974889e-05,
+     "heldout_reconstruction_mse": 0.533994734287262,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 8.803945092950016e-05,
+     "novelty_out_of_sample": 0.00012259864888619632,
+     "novelty_holdout_only": 8.251745020970702e-05,
+     "cka_to_anchor": 0.9768013954162598,
+     "relative_weight_distance": 0.042793139815330505
+    },
+    {
+     "member": 4,
+     "wall_time": 0.901674827000079,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.00026217964477837086,
+     "steering_teacher_mse": 7.179537351476029e-05,
+     "heldout_reconstruction_mse": 0.5357072949409485,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 5.5708125728415325e-05,
+     "novelty_out_of_sample": 8.262645860668272e-05,
+     "novelty_holdout_only": 6.320613465504721e-05,
+     "cka_to_anchor": 0.9330471158027649,
+     "relative_weight_distance": 0.04323137551546097
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9534883720930234,
+     "l64": 0.9383720930232557
+    },
+    "4": {
+     "full": 0.9558139534883722,
+     "l64": 0.9453488372093023
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 0.0001,
+    "step_size": 0.1
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 0.6315927850000662,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0005238762241788208,
+     "steering_teacher_mse": 0.0001902299263747409,
+     "heldout_reconstruction_mse": 0.5314401984214783,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 0.0002542610454838723,
+     "novelty_out_of_sample": 0.00023383232473861426,
+     "novelty_holdout_only": 0.00015309720765799284,
+     "cka_to_anchor": 0.9166220426559448,
+     "relative_weight_distance": 0.0779268816113472
+    },
+    {
+     "member": 2,
+     "wall_time": 0.8659209530001135,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0005840564845129848,
+     "steering_teacher_mse": 0.00019718780822586268,
+     "heldout_reconstruction_mse": 0.5387782454490662,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0003540729230735451,
+     "novelty_out_of_sample": 0.0005186951602809131,
+     "novelty_holdout_only": 0.0004354814300313592,
+     "cka_to_anchor": 0.8364109396934509,
+     "relative_weight_distance": 0.06608283519744873
+    },
+    {
+     "member": 3,
+     "wall_time": 0.9695511139998416,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0006067896611057222,
+     "steering_teacher_mse": 0.000191924482351169,
+     "heldout_reconstruction_mse": 0.5376452803611755,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00016561367374379188,
+     "novelty_out_of_sample": 0.00025256414664909244,
+     "novelty_holdout_only": 0.00014846064732410014,
+     "cka_to_anchor": 0.9115765690803528,
+     "relative_weight_distance": 0.07056272029876709
+    },
+    {
+     "member": 4,
+     "wall_time": 0.7057513289998951,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0004695139650721103,
+     "steering_teacher_mse": 0.00018744116823654622,
+     "heldout_reconstruction_mse": 0.5300742983818054,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 8.611797966295853e-05,
+     "novelty_out_of_sample": 7.766276394249871e-05,
+     "novelty_holdout_only": 4.914140663458966e-05,
+     "cka_to_anchor": 0.9163968563079834,
+     "relative_weight_distance": 0.0768958255648613
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9534883720930234,
+     "l64": 0.938372093023256
+    },
+    "4": {
+     "full": 0.9569767441860465,
+     "l64": 0.9476744186046513
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 0.0001,
+    "step_size": 0.2
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 1.0144054279999182,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0005697802407667041,
+     "steering_teacher_mse": 0.00019409670494496822,
+     "heldout_reconstruction_mse": 0.5319132208824158,
+     "heldout_mask_accuracy": 0.6748538017272949,
+     "novelty_in_sample": 0.00025271924096159637,
+     "novelty_out_of_sample": 0.00024996278807520866,
+     "novelty_holdout_only": 0.00015620184422004968,
+     "cka_to_anchor": 0.9128212332725525,
+     "relative_weight_distance": 0.08313379436731339
+    },
+    {
+     "member": 2,
+     "wall_time": 1.7957400610000605,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0006293082842603326,
+     "steering_teacher_mse": 0.00019856373546645045,
+     "heldout_reconstruction_mse": 0.5386441349983215,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 0.0003524853673297912,
+     "novelty_out_of_sample": 0.0005051667103543878,
+     "novelty_holdout_only": 0.0004237498214934021,
+     "cka_to_anchor": 0.8411269187927246,
+     "relative_weight_distance": 0.06709201633930206
+    },
+    {
+     "member": 3,
+     "wall_time": 1.8513753259999248,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0005806071567349136,
+     "steering_teacher_mse": 0.00019713847723323852,
+     "heldout_reconstruction_mse": 0.537318229675293,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00018341549730394036,
+     "novelty_out_of_sample": 0.00027375880745239556,
+     "novelty_holdout_only": 0.00016956684703473002,
+     "cka_to_anchor": 0.8934661746025085,
+     "relative_weight_distance": 0.07480980455875397
+    },
+    {
+     "member": 4,
+     "wall_time": 1.0210357169999043,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0005092486971989274,
+     "steering_teacher_mse": 0.0001931905426317826,
+     "heldout_reconstruction_mse": 0.5294461250305176,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 0.00010715393727878109,
+     "novelty_out_of_sample": 9.841283463174477e-05,
+     "novelty_holdout_only": 5.839963705511764e-05,
+     "cka_to_anchor": 0.9113938808441162,
+     "relative_weight_distance": 0.08207601308822632
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9534883720930234,
+     "l64": 0.938372093023256
+    },
+    "4": {
+     "full": 0.9569767441860465,
+     "l64": 0.9476744186046513
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 0.001,
+    "step_size": 0.05
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 0.6124663880000298,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.00016673085337970406,
+     "steering_teacher_mse": 5.8217672631144524e-05,
+     "heldout_reconstruction_mse": 0.5324967503547668,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00014148828631732613,
+     "novelty_out_of_sample": 0.00012686465925071388,
+     "novelty_holdout_only": 0.0001074333704309538,
+     "cka_to_anchor": 0.967326819896698,
+     "relative_weight_distance": 0.042439159005880356
+    },
+    {
+     "member": 2,
+     "wall_time": 0.6366080809998493,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0002351951552554965,
+     "steering_teacher_mse": 7.890464621596038e-05,
+     "heldout_reconstruction_mse": 0.5368595123291016,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00019544511451385915,
+     "novelty_out_of_sample": 0.00024961394956335425,
+     "novelty_holdout_only": 0.00020359687914606184,
+     "cka_to_anchor": 0.9312347769737244,
+     "relative_weight_distance": 0.04304862394928932
+    },
+    {
+     "member": 3,
+     "wall_time": 0.8647691189999023,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0003022603050339967,
+     "steering_teacher_mse": 6.986642983974889e-05,
+     "heldout_reconstruction_mse": 0.533994734287262,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 8.803945092950016e-05,
+     "novelty_out_of_sample": 0.00012259864888619632,
+     "novelty_holdout_only": 8.251745020970702e-05,
+     "cka_to_anchor": 0.9768013954162598,
+     "relative_weight_distance": 0.042793139815330505
+    },
+    {
+     "member": 4,
+     "wall_time": 0.4172556999999415,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.00026217964477837086,
+     "steering_teacher_mse": 7.179537351476029e-05,
+     "heldout_reconstruction_mse": 0.5357072949409485,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 5.5708125728415325e-05,
+     "novelty_out_of_sample": 8.262645860668272e-05,
+     "novelty_holdout_only": 6.320613465504721e-05,
+     "cka_to_anchor": 0.9330471158027649,
+     "relative_weight_distance": 0.04323137551546097
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9534883720930234,
+     "l64": 0.9383720930232557
+    },
+    "4": {
+     "full": 0.9558139534883722,
+     "l64": 0.9453488372093023
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 0.001,
+    "step_size": 0.1
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 1.0802366309999343,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0005825528060086071,
+     "steering_teacher_mse": 0.00021588624804280698,
+     "heldout_reconstruction_mse": 0.5312596559524536,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 0.0002775987086351961,
+     "novelty_out_of_sample": 0.0002528666518628597,
+     "novelty_holdout_only": 0.00016147021960932761,
+     "cka_to_anchor": 0.9097465872764587,
+     "relative_weight_distance": 0.08215641230344772
+    },
+    {
+     "member": 2,
+     "wall_time": 1.0563754649999737,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0010415642755106091,
+     "steering_teacher_mse": 0.0003694537153933197,
+     "heldout_reconstruction_mse": 0.5403105616569519,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0005882455734536052,
+     "novelty_out_of_sample": 0.0009335402282886207,
+     "novelty_holdout_only": 0.0008000395609997213,
+     "cka_to_anchor": 0.7405219078063965,
+     "relative_weight_distance": 0.08358608931303024
+    },
+    {
+     "member": 3,
+     "wall_time": 0.7916720870000518,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0010598438093438745,
+     "steering_teacher_mse": 0.00029282562900334597,
+     "heldout_reconstruction_mse": 0.5344094634056091,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0002737139293458313,
+     "novelty_out_of_sample": 0.00041798315942287445,
+     "novelty_holdout_only": 0.0002530681958887726,
+     "cka_to_anchor": 0.9363017082214355,
+     "relative_weight_distance": 0.0838213860988617
+    },
+    {
+     "member": 4,
+     "wall_time": 0.7278259930001241,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0008461843244731426,
+     "steering_teacher_mse": 0.0003159659681841731,
+     "heldout_reconstruction_mse": 0.5380327105522156,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 8.282325870823115e-05,
+     "novelty_out_of_sample": 0.00013399611634667963,
+     "novelty_holdout_only": 8.96443598321639e-05,
+     "cka_to_anchor": 0.7665994763374329,
+     "relative_weight_distance": 0.08189122378826141
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9534883720930234,
+     "l64": 0.938372093023256
+    },
+    "4": {
+     "full": 0.9569767441860465,
+     "l64": 0.9465116279069768
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 0.001,
+    "step_size": 0.2
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 0.6474163139998836,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.002102009952068329,
+     "steering_teacher_mse": 0.0009660994983278215,
+     "heldout_reconstruction_mse": 0.5299318432807922,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 0.0012206744868308306,
+     "novelty_out_of_sample": 0.0008512808126397431,
+     "novelty_holdout_only": 0.00039973127422854304,
+     "cka_to_anchor": 0.7828054428100586,
+     "relative_weight_distance": 0.14866948127746582
+    },
+    {
+     "member": 2,
+     "wall_time": 0.6158786590001455,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.003995661158114672,
+     "steering_teacher_mse": 0.0019344703759998083,
+     "heldout_reconstruction_mse": 0.553088903427124,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0017925432184711099,
+     "novelty_out_of_sample": 0.00410887785255909,
+     "novelty_holdout_only": 0.0033313604071736336,
+     "cka_to_anchor": 0.5485275387763977,
+     "relative_weight_distance": 0.157195582985878
+    },
+    {
+     "member": 3,
+     "wall_time": 0.5727726489999441,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0031999805942177773,
+     "steering_teacher_mse": 0.001374752726405859,
+     "heldout_reconstruction_mse": 0.5259193181991577,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0013325097970664501,
+     "novelty_out_of_sample": 0.0018168928800150752,
+     "novelty_holdout_only": 0.0010829438688233495,
+     "cka_to_anchor": 0.8486223816871643,
+     "relative_weight_distance": 0.1450204849243164
+    },
+    {
+     "member": 4,
+     "wall_time": 1.0604504759999145,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0027274934109300375,
+     "steering_teacher_mse": 0.0018784943968057632,
+     "heldout_reconstruction_mse": 0.5410580039024353,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0004167228180449456,
+     "novelty_out_of_sample": 0.0008164610480889678,
+     "novelty_holdout_only": 0.0003455605183262378,
+     "cka_to_anchor": 0.7320232391357422,
+     "relative_weight_distance": 0.1414787620306015
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9465116279069768,
+     "l64": 0.930232558139535
+    },
+    "4": {
+     "full": 0.9546511627906977,
+     "l64": 0.9453488372093023
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 0.01,
+    "step_size": 0.05
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 1.2319774190000317,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.00016673085337970406,
+     "steering_teacher_mse": 5.8217672631144524e-05,
+     "heldout_reconstruction_mse": 0.5324967503547668,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00014148828631732613,
+     "novelty_out_of_sample": 0.00012686465925071388,
+     "novelty_holdout_only": 0.0001074333704309538,
+     "cka_to_anchor": 0.967326819896698,
+     "relative_weight_distance": 0.042439159005880356
+    },
+    {
+     "member": 2,
+     "wall_time": 0.523140814999806,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0002351951552554965,
+     "steering_teacher_mse": 7.890464621596038e-05,
+     "heldout_reconstruction_mse": 0.5368595123291016,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.00019544511451385915,
+     "novelty_out_of_sample": 0.00024961394956335425,
+     "novelty_holdout_only": 0.00020359687914606184,
+     "cka_to_anchor": 0.9312347769737244,
+     "relative_weight_distance": 0.04304862394928932
+    },
+    {
+     "member": 3,
+     "wall_time": 0.4230708400000367,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0003022603050339967,
+     "steering_teacher_mse": 6.986642983974889e-05,
+     "heldout_reconstruction_mse": 0.533994734287262,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 8.803945092950016e-05,
+     "novelty_out_of_sample": 0.00012259864888619632,
+     "novelty_holdout_only": 8.251745020970702e-05,
+     "cka_to_anchor": 0.9768013954162598,
+     "relative_weight_distance": 0.042793139815330505
+    },
+    {
+     "member": 4,
+     "wall_time": 0.48098739300007765,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.00026217964477837086,
+     "steering_teacher_mse": 7.179537351476029e-05,
+     "heldout_reconstruction_mse": 0.5357072949409485,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 5.5708125728415325e-05,
+     "novelty_out_of_sample": 8.262645860668272e-05,
+     "novelty_holdout_only": 6.320613465504721e-05,
+     "cka_to_anchor": 0.9330471158027649,
+     "relative_weight_distance": 0.04323137551546097
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9534883720930234,
+     "l64": 0.9383720930232557
+    },
+    "4": {
+     "full": 0.9558139534883722,
+     "l64": 0.9453488372093023
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 0.01,
+    "step_size": 0.1
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 0.7822873789998539,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0005825528060086071,
+     "steering_teacher_mse": 0.00021588624804280698,
+     "heldout_reconstruction_mse": 0.5312596559524536,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 0.0002775987086351961,
+     "novelty_out_of_sample": 0.0002528666518628597,
+     "novelty_holdout_only": 0.00016147021960932761,
+     "cka_to_anchor": 0.9097465872764587,
+     "relative_weight_distance": 0.08215641230344772
+    },
+    {
+     "member": 2,
+     "wall_time": 0.6036447460001,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0010415642755106091,
+     "steering_teacher_mse": 0.0003694537153933197,
+     "heldout_reconstruction_mse": 0.5403105616569519,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0005882455734536052,
+     "novelty_out_of_sample": 0.0009335402282886207,
+     "novelty_holdout_only": 0.0008000395609997213,
+     "cka_to_anchor": 0.7405219078063965,
+     "relative_weight_distance": 0.08358608931303024
+    },
+    {
+     "member": 3,
+     "wall_time": 0.8491479060000984,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0010598438093438745,
+     "steering_teacher_mse": 0.00029282562900334597,
+     "heldout_reconstruction_mse": 0.5344094634056091,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0002737139293458313,
+     "novelty_out_of_sample": 0.00041798315942287445,
+     "novelty_holdout_only": 0.0002530681958887726,
+     "cka_to_anchor": 0.9363017082214355,
+     "relative_weight_distance": 0.0838213860988617
+    },
+    {
+     "member": 4,
+     "wall_time": 0.5914282149999508,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0008461843244731426,
+     "steering_teacher_mse": 0.0003159659681841731,
+     "heldout_reconstruction_mse": 0.5380327105522156,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 8.282325870823115e-05,
+     "novelty_out_of_sample": 0.00013399611634667963,
+     "novelty_holdout_only": 8.96443598321639e-05,
+     "cka_to_anchor": 0.7665994763374329,
+     "relative_weight_distance": 0.08189122378826141
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9534883720930234,
+     "l64": 0.938372093023256
+    },
+    "4": {
+     "full": 0.9569767441860465,
+     "l64": 0.9465116279069768
+    }
+   }
+  },
+  {
+   "config": {
+    "tolerance": 0.01,
+    "step_size": 0.2
+   },
+   "members": [
+    {
+     "member": 1,
+     "wall_time": 0.5048962749999646,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.002102009952068329,
+     "steering_teacher_mse": 0.0009660994983278215,
+     "heldout_reconstruction_mse": 0.5299318432807922,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 0.0012206744868308306,
+     "novelty_out_of_sample": 0.0008512808126397431,
+     "novelty_holdout_only": 0.00039973127422854304,
+     "cka_to_anchor": 0.7828054428100586,
+     "relative_weight_distance": 0.14866948127746582
+    },
+    {
+     "member": 2,
+     "wall_time": 0.43358125999998265,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.003995661158114672,
+     "steering_teacher_mse": 0.0019344703759998083,
+     "heldout_reconstruction_mse": 0.553088903427124,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0017925432184711099,
+     "novelty_out_of_sample": 0.00410887785255909,
+     "novelty_holdout_only": 0.0033313604071736336,
+     "cka_to_anchor": 0.5485275387763977,
+     "relative_weight_distance": 0.157195582985878
+    },
+    {
+     "member": 3,
+     "wall_time": 0.6954046480000216,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0031999805942177773,
+     "steering_teacher_mse": 0.001374752726405859,
+     "heldout_reconstruction_mse": 0.5259193181991577,
+     "heldout_mask_accuracy": 0.6760233640670776,
+     "novelty_in_sample": 0.0013325097970664501,
+     "novelty_out_of_sample": 0.0018168928800150752,
+     "novelty_holdout_only": 0.0010829438688233495,
+     "cka_to_anchor": 0.8486223816871643,
+     "relative_weight_distance": 0.1450204849243164
+    },
+    {
+     "member": 4,
+     "wall_time": 1.1504643289999876,
+     "accepted_steps": 10,
+     "heldout_teacher_mse": 0.0031163340900093317,
+     "steering_teacher_mse": 0.002239642897620797,
+     "heldout_reconstruction_mse": 0.5417431592941284,
+     "heldout_mask_accuracy": 0.6754385828971863,
+     "novelty_in_sample": 0.00047752526006661355,
+     "novelty_out_of_sample": 0.0009275298216380179,
+     "novelty_holdout_only": 0.00039272004505619407,
+     "cka_to_anchor": 0.7051880359649658,
+     "relative_weight_distance": 0.14805008471012115
+    }
+   ],
+   "banks": {
+    "2": {
+     "full": 0.9465116279069768,
+     "l64": 0.930232558139535
+    },
+    "4": {
+     "full": 0.9546511627906977,
+     "l64": 0.9453488372093023
+    }
+   }
+  }
+ ]
+}
