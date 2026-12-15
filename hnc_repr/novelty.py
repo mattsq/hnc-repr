@@ -43,3 +43,16 @@ def novelty_report(member, previous, steering_rows, heldout_rows, *, steering_in
     outside = novelty(member, previous, heldout_rows, ridge)
     return {'novelty_in_sample': inside, 'novelty_out_of_sample': outside,
             'novelty_in_over_out': inside / outside if outside > 0 else float('inf')}
+
+
+def relative_difference(member_embeddings, anchor_embeddings):
+    """``||Z_member - Z_anchor|| / ||Z_anchor||`` (Frobenius norms) on the same rows.
+
+    The embedding-level size of a member's change, used by G1 to match noisy
+    anchor copies to steered members.
+    """
+    zm = np.asarray(member_embeddings, dtype=float)
+    za = np.asarray(anchor_embeddings, dtype=float)
+    if zm.shape != za.shape:
+        raise ValueError(f'shape mismatch {zm.shape} vs {za.shape}')
+    return float(np.linalg.norm(zm - za) / max(np.linalg.norm(za), 1e-30))
