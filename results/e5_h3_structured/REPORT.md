@@ -23,6 +23,7 @@ Does steering HNC continuation towards *structured, task-like* information (join
 - **Continuation.** Pilot defaults from `tabular.py`: anchor width 64, embedding 16, 300 pretraining steps, 256 steering rows, damping 1e-3, 12 CG steps; first step from the anchor is undirected, as in the pilot. Members are grown sequentially, and the 2-member bank is the first two members of the 4-member bank (one run, two prefixes).
   - main: 10 steps per member, step size 0.1, drift tolerance 1e-4 and 1e-3.
   - strong: 20 steps per member, step size 0.3, tolerance 1e-3 (to check that the null result is not only because the endpoints barely move).
+  - cg50: as main at tolerance 1e-3, but with 50 CG steps instead of 12. Experiment E4 found that 12 CG steps leave the projection's CG residual near 1, so this checks the result with a better-solved projection.
 - **Objectives compared.** pseudotask, residual (in-sample residual novelty on clean steering rows, as in the pilot), cka, random. Plus the anchor alone, raw features, and an independent ensemble of 2 or 4 separately pretrained encoders (seeds +100..), each concatenated with the anchor.
 - **Evaluation.**
   - Downstream: logistic probe from `probes.py` with fixed C = 1 on the concatenated bank; `probe_low` = 64 labels averaged over 5 label draws that contain every class; `probe_full` = all probe-train rows (85 on breast-cancer, 600 on synthetic). Test rows: 86 and 600.
@@ -49,6 +50,10 @@ Probe columns: positive favours pseudo-task. Pseudo-task loss columns: negative 
 | synthetic | strong, tol 0.001 | 4 | -0.0007 [-0.0029, +0.0015] | -0.0118 [-0.0197, -0.0040] | +0.0057 [+0.0036, +0.0079] | +0.0043 [+0.0012, +0.0074] |
 | breast-cancer | strong, tol 0.001 | 2 | +0.0007 [-0.0012, +0.0026] | -0.0012 [-0.0038, +0.0015] | -0.0009 [-0.0033, +0.0014] | -0.0414 [-0.0525, -0.0304] |
 | breast-cancer | strong, tol 0.001 | 4 | -0.0002 [-0.0015, +0.0010] | +0.0000 [+0.0000, +0.0000] | -0.0017 [-0.0061, +0.0028] | -0.0523 [-0.0641, -0.0405] |
+| synthetic | cg50, tol 0.001 | 2 | +0.0000 [-0.0014, +0.0015] | -0.0032 [-0.0076, +0.0012] | -0.0038 [-0.0055, -0.0020] | -0.0046 [-0.0059, -0.0032] |
+| synthetic | cg50, tol 0.001 | 4 | -0.0001 [-0.0014, +0.0012] | -0.0117 [-0.0169, -0.0065] | -0.0000 [-0.0021, +0.0021] | -0.0010 [-0.0031, +0.0011] |
+| breast-cancer | cg50, tol 0.001 | 2 | -0.0007 [-0.0021, +0.0007] | -0.0012 [-0.0038, +0.0015] | +0.0008 [-0.0019, +0.0035] | -0.0193 [-0.0237, -0.0149] |
+| breast-cancer | cg50, tol 0.001 | 4 | +0.0002 [-0.0012, +0.0017] | +0.0000 [+0.0000, +0.0000] | +0.0031 [+0.0004, +0.0058] | -0.0316 [-0.0385, -0.0247] |
 
 ## Leakage checks
 
@@ -60,6 +65,7 @@ Probe columns: positive favours pseudo-task. Pseudo-task loss columns: negative 
 ## Caveats
 
 - **Drift is matched by tolerance, not by realised drift.** All steps were accepted at roughly the same rate, but realised held-out drift differs: pseudo-task drifted less than residual at tol 1e-3 in the main run (breast-cancer 0.0022 vs 0.0033; synthetic 0.0014 vs 0.0020) and more in the strong run on synthetic (0.0032 vs 0.0020). A drift-matched Pareto comparison (E2's method) would be fairer; the downstream differences are small enough that it is unlikely to flip the verdict on breast-cancer.
+- **CG accuracy.** The default 12 CG steps barely solve the soft projection (finding from E4). With 50 CG steps (`cg50`) the verdict is unchanged: pseudo-task minus residual on full-label synthetic probes at 4 members is -0.012 [-0.017, -0.007], held-out pseudo-task loss is 0.000 [-0.002, +0.002] on synthetic and +0.003 [+0.000, +0.006] on breast-cancer. Realised drift is also better matched there (breast-cancer 0.0014 vs 0.0015, synthetic 0.0007 vs 0.0010).
 - Breast-cancer probes are saturated (about 0.94) and the 86-row test split quantises accuracy in steps of 0.012, so probe differences there are close to uninformative. Synthetic is the more useful dataset for this question.
 - Endpoints stay close to the anchor (relative weight distance about 2% in main). The strong setting roughly doubles movement and drift and gives the same verdict.
 - Fixed probe C = 1, no tuning (E1 adds nested tuning). Pseudo-task ridge penalty fixed at 1e-2 (relative), 2-fold cross-fitting on 256 steering rows; the objective's own variance may limit it. Masking fills the withheld column with 0 rather than a marginal draw (the anchor was trained with marginal-draw corruption).
@@ -74,6 +80,7 @@ Probe columns: positive favours pseudo-task. Pseudo-task loss columns: negative 
 ## Raw files
 
 - `main/raw/<dataset>_seed<k>.json`, `strong/raw/...`: per-seed metrics for every bank, including per-column held-out losses.
+- `cg50/raw/...`, `cg50/summary.json`: the 50-CG-step check.
 - `main/summary.json`, `strong/summary.json`: means and all paired differences (pseudo-task against residual, cka, random, anchor, independent; every bank against anchor).
 
 ## Full tables
@@ -322,3 +329,99 @@ Every bank minus anchor:
 | cka/tol0.001/m4 | +0.0081 [+0.0012, +0.0150] | +0.0082 [+0.0036, +0.0128] | -0.0017 [-0.0024, -0.0010] |
 | random/tol0.001/m2 | -0.0004 [-0.0054, +0.0046] | +0.0028 [+0.0000, +0.0056] | -0.0020 [-0.0028, -0.0013] |
 | random/tol0.001/m4 | -0.0022 [-0.0082, +0.0038] | +0.0048 [+0.0005, +0.0091] | -0.0042 [-0.0052, -0.0031] |
+
+### cg50 (as main at tol 1e-3, 50 CG steps)
+
+#### breast-cancer (seeds 0-9, n=10)
+
+| bank | probe_low | probe_full | pseudo_heldout | pseudo_steering | held-out drift (max) | accept | wall s |
+|---|---|---|---|---|---|---|---|
+| raw | 0.9284 | 0.9302 |  |  |  |  |  |
+| anchor | 0.9277 | 0.9302 | 0.1990 | 0.2400 | 0 |  |  |
+| independent/m2 | 0.9395 | 0.9407 | 0.1789 | 0.2125 |  |  | 1.3 |
+| independent/m4 | 0.9430 | 0.9430 | 0.1687 | 0.1991 |  |  | 2.6 |
+| pseudotask/tol0.001/m2 | 0.9356 | 0.9407 | 0.1920 | 0.2111 | 0.0014 | 1 | 3.3 |
+| pseudotask/tol0.001/m4 | 0.9412 | 0.9442 | 0.1895 | 0.1930 | 0.0014 | 1 | 6.9 |
+| residual/tol0.001/m2 | 0.9363 | 0.9419 | 0.1913 | 0.2304 | 0.0014 | 1 | 2.4 |
+| residual/tol0.001/m4 | 0.9409 | 0.9442 | 0.1864 | 0.2246 | 0.0015 | 1 | 5 |
+| cka/tol0.001/m2 | 0.9363 | 0.9395 | 0.1971 | 0.2377 | 0.00015 | 1 | 2.5 |
+| cka/tol0.001/m4 | 0.9414 | 0.9453 | 0.1965 | 0.2370 | 0.00017 | 1 | 5 |
+| random/tol0.001/m2 | 0.9351 | 0.9395 | 0.1979 | 0.2385 | 2.2e-05 | 1 | 2.4 |
+| random/tol0.001/m4 | 0.9407 | 0.9442 | 0.1983 | 0.2391 | 2.3e-05 | 1 | 4.9 |
+
+Paired differences, pseudotask minus reference (negative is better for pseudo-task losses, positive is better for probes):
+
+| comparison | probe_low | probe_full | pseudo_heldout | pseudo_steering |
+|---|---|---|---|---|
+| pseudotask/tol0.001/m2 - anchor | +0.0079 [+0.0040, +0.0118] | +0.0105 [+0.0005, +0.0204] | -0.0070 [-0.0092, -0.0047] | -0.0289 [-0.0340, -0.0238] |
+| pseudotask/tol0.001/m2 - cka | -0.0007 [-0.0045, +0.0031] | +0.0012 [-0.0015, +0.0038] | -0.0051 [-0.0068, -0.0034] | -0.0266 [-0.0316, -0.0216] |
+| pseudotask/tol0.001/m2 - independent | -0.0040 [-0.0070, -0.0009] | +0.0000 [-0.0039, +0.0039] | +0.0131 [+0.0101, +0.0161] | -0.0014 [-0.0071, +0.0042] |
+| pseudotask/tol0.001/m2 - random | +0.0005 [-0.0002, +0.0012] | +0.0012 [-0.0015, +0.0038] | -0.0058 [-0.0078, -0.0039] | -0.0274 [-0.0324, -0.0224] |
+| pseudotask/tol0.001/m2 - residual | -0.0007 [-0.0021, +0.0007] | -0.0012 [-0.0038, +0.0015] | +0.0008 [-0.0019, +0.0035] | -0.0193 [-0.0237, -0.0149] |
+| pseudotask/tol0.001/m4 - anchor | +0.0135 [+0.0069, +0.0200] | +0.0140 [+0.0037, +0.0242] | -0.0095 [-0.0128, -0.0061] | -0.0470 [-0.0555, -0.0384] |
+| pseudotask/tol0.001/m4 - cka | -0.0002 [-0.0032, +0.0027] | -0.0012 [-0.0038, +0.0015] | -0.0070 [-0.0094, -0.0045] | -0.0440 [-0.0530, -0.0349] |
+| pseudotask/tol0.001/m4 - independent | -0.0019 [-0.0061, +0.0023] | +0.0012 [-0.0050, +0.0073] | +0.0209 [+0.0174, +0.0243] | -0.0061 [-0.0137, +0.0015] |
+| pseudotask/tol0.001/m4 - random | +0.0005 [-0.0006, +0.0015] | +0.0000 [+0.0000, +0.0000] | -0.0088 [-0.0111, -0.0065] | -0.0461 [-0.0554, -0.0367] |
+| pseudotask/tol0.001/m4 - residual | +0.0002 [-0.0012, +0.0017] | +0.0000 [+0.0000, +0.0000] | +0.0031 [+0.0004, +0.0058] | -0.0316 [-0.0385, -0.0247] |
+
+Every bank minus anchor:
+
+| bank | probe_low | probe_full | pseudo_heldout |
+|---|---|---|---|
+| independent/m2 | +0.0119 [+0.0072, +0.0165] | +0.0105 [+0.0032, +0.0177] | -0.0201 [-0.0230, -0.0172] |
+| independent/m4 | +0.0153 [+0.0090, +0.0217] | +0.0128 [+0.0036, +0.0219] | -0.0303 [-0.0341, -0.0265] |
+| pseudotask/tol0.001/m2 | +0.0079 [+0.0040, +0.0118] | +0.0105 [+0.0005, +0.0204] | -0.0070 [-0.0092, -0.0047] |
+| pseudotask/tol0.001/m4 | +0.0135 [+0.0069, +0.0200] | +0.0140 [+0.0037, +0.0242] | -0.0095 [-0.0128, -0.0061] |
+| residual/tol0.001/m2 | +0.0086 [+0.0045, +0.0127] | +0.0116 [+0.0029, +0.0204] | -0.0077 [-0.0116, -0.0039] |
+| residual/tol0.001/m4 | +0.0133 [+0.0062, +0.0204] | +0.0140 [+0.0037, +0.0242] | -0.0126 [-0.0162, -0.0090] |
+| cka/tol0.001/m2 | +0.0086 [+0.0029, +0.0143] | +0.0093 [+0.0007, +0.0179] | -0.0019 [-0.0034, -0.0004] |
+| cka/tol0.001/m4 | +0.0137 [+0.0060, +0.0214] | +0.0151 [+0.0047, +0.0255] | -0.0025 [-0.0046, -0.0004] |
+| random/tol0.001/m2 | +0.0074 [+0.0032, +0.0117] | +0.0093 [-0.0001, +0.0187] | -0.0011 [-0.0033, +0.0011] |
+| random/tol0.001/m4 | +0.0130 [+0.0067, +0.0194] | +0.0140 [+0.0037, +0.0242] | -0.0007 [-0.0037, +0.0024] |
+
+#### synthetic (seeds 0-9, n=10)
+
+| bank | probe_low | probe_full | pseudo_heldout | pseudo_steering | held-out drift (max) | accept | wall s |
+|---|---|---|---|---|---|---|---|
+| raw | 0.6908 | 0.7690 |  |  |  |  |  |
+| anchor | 0.6816 | 0.7247 | 0.7892 | 0.7898 | 0 |  |  |
+| independent/m2 | 0.6858 | 0.7448 | 0.7678 | 0.7715 |  |  | 1.1 |
+| independent/m4 | 0.6866 | 0.7658 | 0.7693 | 0.7726 |  |  | 2.2 |
+| pseudotask/tol0.001/m2 | 0.6818 | 0.7293 | 0.7821 | 0.7826 | 0.00074 | 1 | 3.3 |
+| pseudotask/tol0.001/m4 | 0.6794 | 0.7287 | 0.7812 | 0.7813 | 0.00074 | 1 | 6.5 |
+| residual/tol0.001/m2 | 0.6818 | 0.7325 | 0.7858 | 0.7872 | 0.001 | 1 | 3.1 |
+| residual/tol0.001/m4 | 0.6795 | 0.7403 | 0.7812 | 0.7823 | 0.001 | 1 | 6 |
+| cka/tol0.001/m2 | 0.6822 | 0.7280 | 0.7890 | 0.7893 | 9.4e-05 | 1 | 3 |
+| cka/tol0.001/m4 | 0.6800 | 0.7290 | 0.7888 | 0.7892 | 9.8e-05 | 1 | 6.1 |
+| random/tol0.001/m2 | 0.6814 | 0.7275 | 0.7893 | 0.7898 | 1.5e-05 | 1 | 3 |
+| random/tol0.001/m4 | 0.6799 | 0.7287 | 0.7893 | 0.7898 | 1.6e-05 | 1 | 6.1 |
+
+Paired differences, pseudotask minus reference (negative is better for pseudo-task losses, positive is better for probes):
+
+| comparison | probe_low | probe_full | pseudo_heldout | pseudo_steering |
+|---|---|---|---|---|
+| pseudotask/tol0.001/m2 - anchor | +0.0002 [-0.0056, +0.0060] | +0.0047 [-0.0006, +0.0100] | -0.0072 [-0.0087, -0.0057] | -0.0072 [-0.0082, -0.0061] |
+| pseudotask/tol0.001/m2 - cka | -0.0003 [-0.0027, +0.0020] | +0.0013 [-0.0018, +0.0045] | -0.0070 [-0.0085, -0.0054] | -0.0067 [-0.0079, -0.0056] |
+| pseudotask/tol0.001/m2 - independent | -0.0040 [-0.0090, +0.0010] | -0.0155 [-0.0310, +0.0000] | +0.0142 [+0.0111, +0.0174] | +0.0111 [+0.0067, +0.0156] |
+| pseudotask/tol0.001/m2 - random | +0.0004 [-0.0009, +0.0018] | +0.0018 [-0.0010, +0.0047] | -0.0072 [-0.0088, -0.0057] | -0.0072 [-0.0081, -0.0062] |
+| pseudotask/tol0.001/m2 - residual | +0.0000 [-0.0014, +0.0015] | -0.0032 [-0.0076, +0.0012] | -0.0038 [-0.0055, -0.0020] | -0.0046 [-0.0059, -0.0032] |
+| pseudotask/tol0.001/m4 - anchor | -0.0022 [-0.0085, +0.0040] | +0.0040 [-0.0011, +0.0091] | -0.0080 [-0.0099, -0.0061] | -0.0084 [-0.0097, -0.0072] |
+| pseudotask/tol0.001/m4 - cka | -0.0006 [-0.0021, +0.0008] | -0.0003 [-0.0028, +0.0021] | -0.0076 [-0.0096, -0.0056] | -0.0079 [-0.0093, -0.0064] |
+| pseudotask/tol0.001/m4 - independent | -0.0072 [-0.0125, -0.0020] | -0.0372 [-0.0510, -0.0233] | +0.0119 [+0.0069, +0.0170] | +0.0087 [+0.0045, +0.0130] |
+| pseudotask/tol0.001/m4 - random | -0.0005 [-0.0016, +0.0006] | +0.0000 [-0.0025, +0.0025] | -0.0081 [-0.0100, -0.0061] | -0.0085 [-0.0096, -0.0073] |
+| pseudotask/tol0.001/m4 - residual | -0.0001 [-0.0014, +0.0012] | -0.0117 [-0.0169, -0.0065] | -0.0000 [-0.0021, +0.0021] | -0.0010 [-0.0031, +0.0011] |
+
+Every bank minus anchor:
+
+| bank | probe_low | probe_full | pseudo_heldout |
+|---|---|---|---|
+| independent/m2 | +0.0042 [-0.0008, +0.0092] | +0.0202 [+0.0072, +0.0331] | -0.0214 [-0.0247, -0.0181] |
+| independent/m4 | +0.0050 [-0.0015, +0.0115] | +0.0412 [+0.0272, +0.0552] | -0.0199 [-0.0256, -0.0142] |
+| pseudotask/tol0.001/m2 | +0.0002 [-0.0056, +0.0060] | +0.0047 [-0.0006, +0.0100] | -0.0072 [-0.0087, -0.0057] |
+| pseudotask/tol0.001/m4 | -0.0022 [-0.0085, +0.0040] | +0.0040 [-0.0011, +0.0091] | -0.0080 [-0.0099, -0.0061] |
+| residual/tol0.001/m2 | +0.0002 [-0.0059, +0.0063] | +0.0078 [+0.0026, +0.0130] | -0.0034 [-0.0043, -0.0025] |
+| residual/tol0.001/m4 | -0.0021 [-0.0084, +0.0041] | +0.0157 [+0.0110, +0.0203] | -0.0080 [-0.0092, -0.0068] |
+| cka/tol0.001/m2 | +0.0005 [-0.0037, +0.0048] | +0.0033 [-0.0003, +0.0069] | -0.0002 [-0.0004, -0.0000] |
+| cka/tol0.001/m4 | -0.0016 [-0.0080, +0.0048] | +0.0043 [-0.0001, +0.0088] | -0.0004 [-0.0007, -0.0001] |
+| random/tol0.001/m2 | -0.0002 [-0.0057, +0.0053] | +0.0028 [-0.0010, +0.0067] | +0.0001 [-0.0000, +0.0002] |
+| random/tol0.001/m4 | -0.0017 [-0.0079, +0.0044] | +0.0040 [-0.0004, +0.0084] | +0.0001 [-0.0000, +0.0002] |

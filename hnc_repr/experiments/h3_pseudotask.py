@@ -214,11 +214,12 @@ def main():
     p.add_argument('--tolerances', nargs='+', type=float, default=[1e-4])
     p.add_argument('--steps', type=int, default=DEFAULTS['steps'])
     p.add_argument('--step-size', type=float, default=DEFAULTS['step_size'])
+    p.add_argument('--cg-steps', type=int, default=DEFAULTS['cg_steps'])
     p.add_argument('--workers', type=int, default=4)
     p.add_argument('--summarize', action='store_true', help='Only aggregate existing raw JSON')
     args = p.parse_args()
     if not args.summarize:
-        cfg = dict(DEFAULTS, steps=args.steps, step_size=args.step_size)
+        cfg = dict(DEFAULTS, steps=args.steps, step_size=args.step_size, cg_steps=args.cg_steps)
         jobs = [(d, s, args.tolerances, cfg, args.out) for d in args.datasets for s in args.seeds]
         with Pool(min(args.workers, len(jobs))) as pool:
             for path in pool.imap_unordered(run_job, jobs):
