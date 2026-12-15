@@ -262,7 +262,8 @@ def gauss_newton_matrix(output, theta, chunk=512, info=None):
             rows = vmap(lambda u: pullback(u.reshape(y.shape))[0])(eye).detach().double()
             G += rows.T @ rows
     _add_time(info, 'time_gauss_newton', start)
-    return (G / total).to(theta.dtype), total
+    G.div_(total)
+    return G.to(theta.dtype), total
 
 
 def exact_soft_project(G, direction, damping, eig=None):

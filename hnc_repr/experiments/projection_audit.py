@@ -40,6 +40,7 @@ Usage:
     python -m hnc_repr.experiments.projection_audit analyze
 """
 import argparse
+import gc
 import json
 import math
 import os
@@ -227,13 +228,14 @@ def collapse_probe(prober, taps, theta, t0, seed):
 # ----------------------------------------------------------------------------- small stage
 
 def small_unit(args):
-    table, seed, embedding, preserve, out = args
-    path = Path(out) / 'small' / f'{table}_e{embedding}_{preserve}_s{seed}.json'
+    table, seed, embedding, preserve, out, mode = args
+    suffix = '' if mode == 'full' else '_sweep'
+    path = Path(out) / 'small' / f'{table}_e{embedding}_{preserve}_s{seed}{suffix}.json'
     if path.exists():
         return str(path)
     torch.set_num_threads(1)
     warnings.filterwarnings('ignore')
-    full = embedding == 16 and preserve == 'both'
+    full = mode == 'full'
     start = time.perf_counter()
     d = setup(table, seed)
     gen = d['gen']
@@ -248,13 +250,20 @@ def small_unit(args):
     with torch.no_grad():
         z0s = taps.forward(t0)(steer)[1]
     objs = objectives_at(taps, steer, z0s)
-    obs_rows, hid_rows = hold[:OBS_ROWS], hold[:HIDDEN_ROWS]
-    con_rows = steer[:OBS_ROWS]
+    if full:
+        evals, obs_rows, con_rows = hold, hold[:OBS_ROWS], steer[:OBS_ROWS]
+    else:
+        # Sweep cells: evaluate on held-out plus pretraining rows (both disjoint from steering),
+        # so affine fits with 64 + 1 regressors stay well determined on the smaller table.
+        evals = torch.cat([hold, d['pool']])[:600]
+        obs_rows, con_rows = evals[:300], steer
+    hid_rows = hold[:HIDDEN_ROWS]
     with torch.no_grad():
         z0_obs = taps.forward(t0)(obs_rows)[1]
         z0_con = taps.forward(t0)(con_rows)[1]
     zfn = lambda v: taps.forward(v)(obs_rows)[1]  # noqa: E731
-    res = dict(table=table, seed=seed, embedding=embedding, preserve=preserve,
+    res = dict(table=table, seed=seed, embedding=embedding, preserve=preserve, mode=mode,
+               evaluation_rows=int(len(evals)),
                preserved_outputs=int(len(sel)), steering_rows=int(len(sx)),
                constraints=int(len(sel) * len(sx)), parameters=int(t0.numel()))
     W = taps.linear_head_weight(t0)[sel]            # output order is [reconstruction, mask]
@@ -268,7 +277,7 @@ def small_unit(args):
     if full:
         w, V = torch.linalg.eigh(G.double())
     else:
-        w, V = torch.linalg.eigvalsh(G.double()), None
+        w, V = torch.linalg.eigvalsh(G.double()), None   # eigenvalues only: memory and time
     lam = float(w.max())
     dampings = {'1e-3': 1e-3, '1e-2': 1e-2, 'rel1e-3': 1e-3 * lam}
     res['spectrum'] = dict(top=[float(v) for v in w[-10:].flip(0)], trace=float(w.sum()),
@@ -288,13 +297,16 @@ def small_unit(args):
     chol = {}
 
     def proj_exact(Gm, damping):
-        A = torch.eye(Gm.shape[0], dtype=torch.float64) + Gm.double() / damping
-        L = torch.linalg.cholesky((A + A.T) / 2)
+        # In place to keep peak memory near two copies of G (the 64-wide cells have ~13k parameters).
+        L = Gm.double().div_(damping)
+        L.diagonal().add_(1.0)
+        torch.linalg.cholesky(L, out=L)
         return lambda g: torch.cholesky_solve(g.double()[:, None], L)[:, 0].float()
     chol['anchor'] = proj_exact(G, DAMPING)
     res['mc_observability'] = mc_observability(
         chol['anchor'], t0, {'embedding_heldout': (zfn, z0_obs),
                              'embedding_steering': (lambda v: taps.forward(v)(con_rows)[1], z0_con)}, gen)
+    del chol
 
     # 2. CG accuracy at the anchor (random right-hand side; novelty objectives are stationary there).
     g = torch.randn(t0.shape, generator=gen)
@@ -306,7 +318,8 @@ def small_unit(args):
             dcg = soft_project(output, t0, g, dv, k, info=info)
             acc[f'{dk}_cg{k}'] = dict(**cos_err(dcg, e), cg_residual=info['cg_relative_residual'])
     res['cg_accuracy_anchor'] = acc if full else {k: v for k, v in acc.items() if k.startswith('1e-3')}
-    del V
+    del V, G, w, e
+    gc.collect()
 
     # Walks.
     prober = Prober(d['task'], seed)
@@ -328,15 +341,20 @@ def small_unit(args):
         for c in CHECKPOINTS:
             t = saved[c]
             member = taps.forward(t)
-            rep = representation_freedom_report(member, taps.forward(t0), hold, teacher_inputs=hx,
+            rep = representation_freedom_report(member, taps.forward(t0), evals, teacher_inputs=hx,
                                                 steering_rows=steer, kernel=(c == max(CHECKPOINTS)))
             with torch.no_grad():
-                z1 = member(hold)[1]
+                z1 = member(evals)[1]
                 rep['steering_teacher_mse'] = float((output(t) - teacher).square().mean())
+                rep['heldout_preserved_mse'] = float(
+                    (member(hx)[0][:, sel] - taps.forward(t0)(hx)[0][:, sel]).square().mean())
             rep['head'] = head_info(taps, t, z1)
+            ps = torch.linalg.svdvals(taps.linear_head_weight(t)[sel].double()).numpy()
+            rep['preserved_head'] = dict(singular_values=[float(v) for v in ps],
+                                         min_over_max=float(ps[-1] / ps[0]))
             # Embedding change by anchor head singular direction (head-rank collapse signature).
             _, _, vt = torch.linalg.svd(taps.linear_head_weight(t0).double())
-            dz = (z1 - taps.forward(t0)(hold)[1].detach()).double() @ vt.T
+            dz = (z1 - taps.forward(t0)(evals)[1].detach()).double() @ vt.T
             e = dz.square().sum(0)
             rep['dz_energy_by_anchor_head_direction'] = [float(v) for v in (e / e.sum())]
             rep['non_affine_steering'] = 1 - affine_r2(member(steer)[1].detach(), z0s)
@@ -357,7 +375,6 @@ def small_unit(args):
                                                    project=pr))
                 if full:
                     gr = torch.func.grad(objs['residual'])(t).detach()
-                    lamc = float(torch.linalg.eigvalsh(Gc.double()).max()) if c == max(CHECKPOINTS) else None
                     accs = {}
                     for dk, dv in (('1e-3', 1e-3), ('1e-2', 1e-2)):
                         e = pr(gr) if dv == DAMPING else proj_exact(Gc, dv)(gr)
@@ -375,8 +392,10 @@ def small_unit(args):
                         blk['spectrum'] = dict(top=[float(v) for v in wc[-10:].flip(0)],
                                                effective_rank={k: int((wc > v).sum()) for k, v in
                                                                (('1e-3', 1e-3), ('1e-2', 1e-2))},
-                                               top_eigenvalue=lamc)
+                                               top_eigenvalue=float(wc.max()))
                 entry['along'][c] = blk
+                del Gc, pr
+                gc.collect()
         res['walks'][key] = entry
     res['wall_time'] = time.perf_counter() - start
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -512,16 +531,18 @@ def main():
     p.add_argument('--sweep-seeds', type=int, nargs='+', default=[0, 1, 2],
                    help='seeds for the non-default rank-sweep cells')
     p.add_argument('--tables', nargs='+')
+    p.add_argument('--embeddings', type=int, nargs='+', default=list(EMBEDDINGS),
+                   help='rank-sweep embeddings to run (default all)')
     p.add_argument('--out', default=str(OUT))
     a = p.parse_args()
     os.environ.setdefault('OMP_NUM_THREADS', '1')
     if a.stage == 'small':
         tables = a.tables or SMALL_TABLES
-        units = [(t, s, 16, 'both', a.out) for s in a.seeds for t in tables]
-        units += [(t, s, e, pr, a.out) for s in a.sweep_seeds for t in tables for e in EMBEDDINGS
-                  for pr in PRESERVE if (e, pr) != (16, 'both')]
-        # Largest units first so the pool drains evenly.
-        units.sort(key=lambda u: (u[2] != 16 or u[3] != 'both', -u[2]))
+        units = [(t, s, 16, 'both', a.out, 'full') for s in a.seeds for t in tables]
+        units += [(t, s, e, pr, a.out, 'sweep') for s in a.sweep_seeds for t in tables
+                  for e in EMBEDDINGS if e in a.embeddings for pr in PRESERVE]
+        # Full audits first, then the largest sweep cells, so the pool drains evenly.
+        units.sort(key=lambda u: (u[5] != 'full', -u[2]))
         run_units(small_unit, units, a.workers)
     elif a.stage == 'strong':
         tables = a.tables or STRONG_TABLES
