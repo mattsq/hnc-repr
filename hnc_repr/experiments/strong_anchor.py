@@ -104,12 +104,22 @@ def regression_splits(n, seed, repeats, budget):
     return out
 
 
-def tuned_ridge(train_blocks, test_blocks, y_train, y_test, *, alphas=ALPHAS):
-    """Ridge probe with the ``tuned_probe`` block scaling; alpha by leave-one-out on train rows."""
+def tuned_ridge(train_blocks, test_blocks, y_train, y_test, *, alphas=ALPHAS, clip=False):
+    """Ridge probe with the ``tuned_probe`` block scaling; alpha by leave-one-out on train rows.
+
+    With ``clip=True`` each transformed test feature is clipped to the range it
+    takes on the labelled training rows (a label-free, train-only fit). This
+    stops a few out-of-range rows from producing extreme linear extrapolations,
+    which on diamonds turn an R² near 0.9 into large negative values on some
+    resplits.
+    """
     tf = BlockTransform().fit(train_blocks)
+    xtr, xte = tf.transform(train_blocks), tf.transform(test_blocks)
+    if clip:
+        xte = np.clip(xte, xtr.min(axis=0), xtr.max(axis=0))
     mu, sd = float(np.mean(y_train)), float(np.std(y_train)) or 1.0
-    model = RidgeCV(alphas=alphas).fit(tf.transform(train_blocks), (y_train - mu) / sd)
-    pred = model.predict(tf.transform(test_blocks)) * sd + mu
+    model = RidgeCV(alphas=alphas).fit(xtr, (y_train - mu) / sd)
+    pred = model.predict(xte) * sd + mu
     return {'r2': float(r2_score(y_test, pred)), 'alpha': float(model.alpha_)}
 
 
@@ -133,17 +143,27 @@ class Prober:
         return model_or_run(theta, self.x)[1].numpy()
 
     def score(self, blocks):
+        """Mean probe score per label budget over the paired resplits.
+
+        Regression also reports ``<budget>_noclip``; the primary ``<budget>``
+        score clips test features to the labelled rows' range (see
+        ``tuned_ridge``). Stage 1 stored unclipped regression scores only;
+        ``stage1_reprobe`` adds clipped ones for the anchors in the report.
+        """
         out = {}
         for name, which in (('full', 0), (f'l{self.budget}', 2)):
-            vals = []
+            vals, noclip = [], []
             for split in self.splits:
                 tr, te = split[which], split[1]
                 a, b = [blk[tr] for blk in blocks], [blk[te] for blk in blocks]
                 if self.classification:
                     vals.append(tuned_probe(a, b, self.y[tr], self.y[te], seed=self.seed)['accuracy'])
                 else:
-                    vals.append(tuned_ridge(a, b, self.y[tr], self.y[te])['r2'])
+                    vals.append(tuned_ridge(a, b, self.y[tr], self.y[te], clip=True)['r2'])
+                    noclip.append(tuned_ridge(a, b, self.y[tr], self.y[te])['r2'])
             out[name] = float(np.mean(vals))
+            if noclip:
+                out[f'{name}_noclip'] = float(np.mean(noclip))
         return out
 
 
@@ -190,6 +210,34 @@ def stage1_unit(args):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=1))
     print(f'stage1 {table} s{seed} done', flush=True)
+    return str(path)
+
+
+def stage1_reprobe_unit(args):
+    """Re-probe raw, the round 1 anchor and the selected recipe with clipped ridge (regression only).
+
+    Pretraining is deterministic, so the selected anchor is the stage 1 model;
+    ``matches_stage1`` checks that its unclipped score equals the stored one.
+    """
+    table, seed, recipes, out = args
+    path = Path(out) / 'stage1' / 'reprobe' / f'{table}_s{seed}.json'
+    if path.exists():
+        return str(path)
+    torch.set_num_threads(1)
+    warnings.filterwarnings('ignore')
+    task = load_task(table, seed)
+    pool = task['x'][task['parts'][0]]
+    prober = Prober(task, seed)
+    rec = recipes[size_class(task['rows'])]
+    model, _ = pretrain_strong(pool, PretrainConfig(seed=seed, **rec['config']))
+    old = pretrain(pool, 64, 16, 300, seed, 0.3)
+    stored = json.loads((Path(out) / 'stage1' / 'raw' / f'{table}_s{seed}.json').read_text())
+    res = dict(table=table, seed=seed, recipe=rec['recipe'], raw=prober.score([prober.x.numpy()]),
+               old_anchor=prober.score([prober.features(old)]), new_anchor=prober.score([prober.features(model)]))
+    res['matches_stage1'] = bool(np.isclose(res['new_anchor']['full_noclip'],
+                                            stored['recipes'][rec['recipe']]['probe']['full']))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(res, indent=1))
     return str(path)
 
 
@@ -373,9 +421,16 @@ def analyze_stage1(out=OUT):
         cls = us[0]['size_class']
         key = sel[cls]['recipe']
         get = lambda f: np.array([f(u) for u in us])  # noqa: E731
-        raw = {b: get(lambda u: u['raw'][b]) for b in ('full', 'l64')}
-        old = {b: get(lambda u: u['old_anchor']['probe'][b]) for b in ('full', 'l64')}
-        new = {b: get(lambda u: u['recipes'][key]['probe'][b]) for b in ('full', 'l64')}
+        rp = {u['seed']: json.loads(p.read_text()) for u in us
+              if (p := Path(out) / 'stage1' / 'reprobe' / f"{table}_s{u['seed']}.json").exists()}
+        if len(rp) == len(us):   # regression: clipped ridge scores from the re-probe
+            raw = {b: get(lambda u: rp[u['seed']]['raw'][b]) for b in ('full', 'l64')}
+            old = {b: get(lambda u: rp[u['seed']]['old_anchor'][b]) for b in ('full', 'l64')}
+            new = {b: get(lambda u: rp[u['seed']]['new_anchor'][b]) for b in ('full', 'l64')}
+        else:
+            raw = {b: get(lambda u: u['raw'][b]) for b in ('full', 'l64')}
+            old = {b: get(lambda u: u['old_anchor']['probe'][b]) for b in ('full', 'l64')}
+            new = {b: get(lambda u: u['recipes'][key]['probe'][b]) for b in ('full', 'l64')}
         auc_old = get(lambda u: u['old_anchor']['holdout']['mask_auroc'])
         auc_new = get(lambda u: u['recipes'][key]['holdout']['mask_auroc'])
         acc_new = get(lambda u: u['recipes'][key]['holdout']['mask_accuracy'])
@@ -394,7 +449,8 @@ def analyze_stage1(out=OUT):
                    mask_auroc_old=float(auc_old.mean()), mask_auroc_new=float(auc_new.mean()),
                    mask_accuracy_new=float(acc_new.mean()), mask_majority=float(maj.mean()),
                    recon_old=float(rec_old.mean()), recon_new=float(rec_new.mean()),
-                   best_step_mean=float(best_step.mean()),
+                   best_step_mean=float(best_step.mean()), clipped_probe=len(rp) == len(us),
+                   reprobe_matches_stage1=all(r['matches_stage1'] for r in rp.values()) if rp else None,
                    oracle_recipe=oracle,
                    oracle_full=float(np.mean([u['recipes'][oracle]['probe']['full'] for u in us])))
         rows.append(row)
@@ -405,26 +461,27 @@ def analyze_stage1(out=OUT):
                   f"| {new['l64'].mean():.3f} | {fmt(row['new_minus_raw']['l64'])} "
                   f"| {auc_old.mean():.3f} → {auc_new.mean():.3f} | {acc_new.mean():.3f} ({maj.mean():.3f}) "
                   f"| {rec_old.mean():.3f} → {rec_new.mean():.3f} | {best_step.mean():.0f} |")
-    # Per-recipe means across all tables (factor effects), probe and SSL.
+    # Per-recipe factor table: per-table seed means, then the median over tables (robust to
+    # the unclipped diamonds ridge blow-ups stored in stage 1).
     recipe_rows = []
-    keys = list(units[0]['recipes'])
-    for k in keys:
-        d_raw = [u['recipes'][k]['probe']['full'] - u['raw']['full'] for u in units]
-        d_old = [u['recipes'][k]['probe']['full'] - u['old_anchor']['probe']['full'] for u in units]
-        wins = sum(np.mean([u['recipes'][k]['probe']['full'] - u['raw']['full']
-                            for u in by_table[t]]) > 0 for t in by_table)
+    for k in units[0]['recipes']:
+        per_table = {t: (np.mean([u['recipes'][k]['probe']['full'] - u['raw']['full'] for u in by_table[t]]),
+                         np.mean([u['recipes'][k]['probe']['full'] - u['old_anchor']['probe']['full']
+                                  for u in by_table[t]])) for t in by_table}
         recipe_rows.append(dict(
-            recipe=k, mean_minus_raw_full=float(np.mean(d_raw)), mean_minus_old_full=float(np.mean(d_old)),
-            tables_beating_raw=int(wins),
+            recipe=k, median_minus_raw_full=float(np.median([v[0] for v in per_table.values()])),
+            median_minus_old_full=float(np.median([v[1] for v in per_table.values()])),
+            tables_beating_raw=int(sum(v[0] > 0 for v in per_table.values())),
+            tables_beating_old=int(sum(v[1] > 0 for v in per_table.values())),
             mask_auroc=float(np.mean([u['recipes'][k]['holdout']['mask_auroc'] for u in units])),
             wall_time=float(np.mean([u['recipes'][k]['log']['wall_time'] for u in units])),
             best_step=float(np.mean([u['recipes'][k]['log']['best_step'] for u in units]))))
-    md2 = ['| recipe | mean (new − raw), full | mean (new − old), full | tables where mean beats raw '
-           '| mask AUROC | best step | wall s |', '|' + '---|' * 7]
-    for r in sorted(recipe_rows, key=lambda r: -r['mean_minus_raw_full']):
-        md2.append(f"| {r['recipe']} | {r['mean_minus_raw_full'] * 100:+.1f} | {r['mean_minus_old_full'] * 100:+.1f} "
-                   f"| {r['tables_beating_raw']}/{len(by_table)} | {r['mask_auroc']:.3f} | {r['best_step']:.0f} "
-                   f"| {r['wall_time']:.1f} |")
+    md2 = ['| recipe | median over tables of (new − raw), full | median of (new − old), full '
+           '| tables beating raw | tables beating old | mask AUROC | best step | wall s |', '|' + '---|' * 8]
+    for r in sorted(recipe_rows, key=lambda r: -r['median_minus_raw_full']):
+        md2.append(f"| {r['recipe']} | {r['median_minus_raw_full'] * 100:+.1f} | {r['median_minus_old_full'] * 100:+.1f} "
+                   f"| {r['tables_beating_raw']}/{len(by_table)} | {r['tables_beating_old']}/{len(by_table)} "
+                   f"| {r['mask_auroc']:.3f} | {r['best_step']:.0f} | {r['wall_time']:.1f} |")
     summary = dict(selection=sel, tables=rows, recipes=recipe_rows)
     (Path(out) / 'stage1' / 'summary.json').write_text(json.dumps(summary, indent=1))
     text = '\n'.join(md) + '\n\n' + '\n'.join(md2) + '\n'
@@ -551,7 +608,7 @@ COST_ORDER = ('adult', 'diamonds', 'california-housing', 'synthetic', 'abalone',
 def main():
     os.environ.setdefault('OMP_NUM_THREADS', '1')
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('command', choices=['stage1', 'select', 'stage2', 'analyze'])
+    p.add_argument('command', choices=['stage1', 'select', 'reprobe', 'stage2', 'analyze'])
     p.add_argument('--tables', nargs='*', default=list(TABLES))
     p.add_argument('--seeds', nargs='*', type=int, default=[0, 1, 2, 3, 4])
     p.add_argument('--workers', type=int, default=4)
@@ -562,6 +619,10 @@ def main():
         _run(stage1_unit, [(t, s, args.out) for t in tables for s in args.seeds], args.workers)
     elif args.command == 'select':
         print(json.dumps({k: v['recipe'] for k, v in select_recipes(args.out).items()}, indent=1))
+    elif args.command == 'reprobe':
+        recipes = json.loads((Path(args.out) / 'stage1' / 'selection.json').read_text())
+        reg = [t for t in tables if load_task(t, 0)['task'] == 'regression']
+        _run(stage1_reprobe_unit, [(t, s, recipes, args.out) for t in reg for s in args.seeds], args.workers)
     elif args.command == 'stage2':
         recipes = json.loads((Path(args.out) / 'stage1' / 'selection.json').read_text())
         _run(stage2_unit, [(t, s, recipes, args.out) for t in tables for s in args.seeds], args.workers)

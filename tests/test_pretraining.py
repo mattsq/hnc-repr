@@ -160,3 +160,15 @@ def test_stage2_unit_smoke(tmp_path, monkeypatch):
     assert len(out['times']['independent']) == 2
     summary, text = sa.analyze_stage2(tmp_path)
     assert summary['rows'] and 'wine' in text
+
+
+def test_tuned_ridge_clip_limits_extrapolation():
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(100, 3))
+    y = x[:, 0] + 0.1 * rng.normal(size=100)
+    test = rng.normal(size=(20, 3))
+    test[0, 0] = 1e3                      # one wildly out-of-range row
+    yt = np.clip(test[:, 0], -3, 3)
+    clipped = sa.tuned_ridge([x], [test], y, yt, clip=True)['r2']
+    unclipped = sa.tuned_ridge([x], [test], y, yt)['r2']
+    assert clipped > 0.5 > unclipped
