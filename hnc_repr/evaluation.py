@@ -1,18 +1,18 @@
 """Low-label frozen-probe evaluation with nested regularisation tuning.
 
+Scaling and PCA live in ``hnc_repr.probes.FeatureTransform`` (protocol v2
+default ``scaling='total'``).
+
 Everything fitted for a probe (scaling, optional PCA, the regularisation choice
 and the final logistic model) sees only the labelled training rows of that
 draw. Test rows are touched only to compute the reported metrics.
 """
-import warnings
 import numpy as np
-from sklearn.decomposition import PCA
-from sklearn.exceptions import ConvergenceWarning
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, log_loss, roc_auc_score
 from sklearn.model_selection import StratifiedKFold
-from sklearn.preprocessing import StandardScaler
+from .probes import DEFAULT_SCALING, V2_CS, FeatureTransform, fit_logistic
 
+# E1's grid. Protocol v2 tunes over the wider probes.V2_CS (1e-2..1e5).
 DEFAULT_CS = tuple(np.logspace(-3, 3, 7))
 
 
@@ -42,43 +42,23 @@ def sample_label_budget(y, budget, rng, min_per_class=2):
     return np.sort(np.concatenate([chosen, extra]))
 
 
-class BlockTransform:
-    """Per-block standardisation (each block scaled by 1/sqrt(width)) and optional PCA.
+class BlockTransform(FeatureTransform):
+    """Standardisation and optional PCA; ``scaling='block'`` by default.
 
-    Matches `hnc_repr.probes.probe`, so blocks of different widths contribute
-    equal total variance before concatenation.
+    The default matches the round 1 probe (each block scaled by
+    1/sqrt(width)). Pass ``scaling='total'`` for the protocol v2 transform.
     """
 
-    def __init__(self, dimension=None, seed=0):
-        self.dimension, self.seed = dimension, seed
-
-    def fit(self, blocks):
-        self.scalers = [StandardScaler().fit(b) for b in blocks]
-        x = self._scale(blocks)
-        self.pca = None
-        if self.dimension is not None and self.dimension < x.shape[1]:
-            k = min(self.dimension, x.shape[0] - 1, x.shape[1])
-            self.pca = PCA(n_components=k, random_state=self.seed).fit(x)
-        return self
-
-    def _scale(self, blocks):
-        return np.concatenate([s.transform(b) / np.sqrt(b.shape[1])
-                               for s, b in zip(self.scalers, blocks, strict=True)], axis=1)
-
-    def transform(self, blocks):
-        x = self._scale(blocks)
-        return self.pca.transform(x) if self.pca is not None else x
+    def __init__(self, dimension=None, seed=0, scaling='block'):
+        super().__init__(scaling, dimension, seed)
 
 
 def _fit_logistic(x, y, c, seed):
-    with warnings.catch_warnings():
-        warnings.simplefilter('ignore', ConvergenceWarning)
-        # scikit-learn >= 1.10 deprecates C in favour of alpha; C keeps 1.3+ support.
-        warnings.filterwarnings('ignore', message=".*'C' was deprecated", category=FutureWarning)
-        return LogisticRegression(C=c, max_iter=2000, random_state=seed).fit(x, y)
+    return fit_logistic(x, y, c, seed)
 
 
-def select_c(blocks, y, *, cs=DEFAULT_CS, dimension=None, folds=5, seed=0):
+def select_c(blocks, y, *, cs=V2_CS, dimension=None, folds=5, seed=0,
+             scaling=DEFAULT_SCALING):
     """Choose C by stratified K-fold log loss on the labelled rows only.
 
     The transform (scaling and PCA) is refitted inside each fold. The number of
@@ -92,7 +72,7 @@ def select_c(blocks, y, *, cs=DEFAULT_CS, dimension=None, folds=5, seed=0):
     classes = np.unique(y)
     losses = np.zeros(len(cs))
     for tr, va in StratifiedKFold(k, shuffle=True, random_state=seed).split(y, y):
-        tf = BlockTransform(dimension, seed).fit([b[tr] for b in blocks])
+        tf = FeatureTransform(scaling, dimension, seed).fit([b[tr] for b in blocks])
         xtr, xva = tf.transform([b[tr] for b in blocks]), tf.transform([b[va] for b in blocks])
         for j, c in enumerate(cs):
             model = _fit_logistic(xtr, y[tr], c, seed)
@@ -116,12 +96,18 @@ def classification_metrics(y_true, proba, classes):
     return out
 
 
-def tuned_probe(train_blocks, test_blocks, y_train, y_test, *, cs=DEFAULT_CS,
-                dimension=None, folds=5, seed=0):
-    """Nested-tuned logistic probe; returns accuracy, AUROC, log loss and chosen C."""
+def tuned_probe(train_blocks, test_blocks, y_train, y_test, *, cs=V2_CS,
+                dimension=None, folds=5, seed=0, scaling=DEFAULT_SCALING):
+    """Nested-tuned logistic probe; returns accuracy, AUROC, log loss and chosen C.
+
+    Protocol v2 default: ``scaling='total'`` (duplication-invariant) and the C grid
+    ``probes.V2_CS``. E1 used ``scaling='block', cs=DEFAULT_CS``; pass both to
+    reproduce E1 exactly.
+    """
     y_train = np.asarray(y_train)
-    c = select_c(train_blocks, y_train, cs=cs, dimension=dimension, folds=folds, seed=seed)
-    tf = BlockTransform(dimension, seed).fit(train_blocks)
+    c = select_c(train_blocks, y_train, cs=cs, dimension=dimension, folds=folds, seed=seed,
+                 scaling=scaling)
+    tf = FeatureTransform(scaling, dimension, seed).fit(train_blocks)
     model = _fit_logistic(tf.transform(train_blocks), y_train, c, seed)
     proba = model.predict_proba(tf.transform(test_blocks))
     out = classification_metrics(y_test, proba, model.classes_)
