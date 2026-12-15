@@ -18,15 +18,17 @@ def _add_time(info, key, start):
         info[key] = info.get(key, 0.0) + time.perf_counter() - start
 
 
-def cg(matvec, b, iterations=20, rtol=1e-5, *, preconditioner=None, info=None):
+def cg(matvec, b, iterations=20, rtol=1e-5, *, preconditioner=None, info=None, history=False):
     """Conjugate gradients for a symmetric positive definite ``matvec``.
 
     ``preconditioner`` is an optional callable applying M^-1 (for example a
     Jacobi diagonal). When ``info`` is a dict it receives ``cg_iterations`` and
-    ``cg_relative_residual`` (unpreconditioned residual norm over ||b||).
+    ``cg_relative_residual`` (unpreconditioned residual norm over ||b||). With
+    ``history=True`` it also receives ``cg_residual_history``, the relative
+    residual after every iteration (the recursively updated residual).
     """
     if preconditioner is not None:
-        return _pcg(matvec, b, iterations, rtol, preconditioner, info)
+        return _pcg(matvec, b, iterations, rtol, preconditioner, info, history)
     x = torch.zeros_like(b)
     r = b.clone()
     p = r.clone()
@@ -37,6 +39,7 @@ def cg(matvec, b, iterations=20, rtol=1e-5, *, preconditioner=None, info=None):
             info.update(cg_iterations=0, cg_relative_residual=0.0)
         return x
     done = 0
+    trace = [] if history else None
     for _ in range(iterations):
         ap = matvec(p)
         done += 1
@@ -47,6 +50,8 @@ def cg(matvec, b, iterations=20, rtol=1e-5, *, preconditioner=None, info=None):
         x = x + alpha * p
         r = r - alpha * ap
         new_rr = r.dot(r)
+        if trace is not None:
+            trace.append(new_rr.sqrt().item() / initial)
         if new_rr.sqrt().item() <= rtol * initial:
             rr = new_rr
             break
@@ -54,10 +59,12 @@ def cg(matvec, b, iterations=20, rtol=1e-5, *, preconditioner=None, info=None):
         rr = new_rr
     if info is not None:
         info.update(cg_iterations=done, cg_relative_residual=rr.sqrt().item() / initial)
+        if trace is not None:
+            info['cg_residual_history'] = trace
     return x
 
 
-def _pcg(matvec, b, iterations, rtol, preconditioner, info):
+def _pcg(matvec, b, iterations, rtol, preconditioner, info, history=False):
     x = torch.zeros_like(b)
     r = b.clone()
     initial = r.norm().item()
@@ -69,6 +76,7 @@ def _pcg(matvec, b, iterations, rtol, preconditioner, info):
     p = z.clone()
     rz = r.dot(z)
     done = 0
+    trace = [] if history else None
     for _ in range(iterations):
         ap = matvec(p)
         done += 1
@@ -78,6 +86,8 @@ def _pcg(matvec, b, iterations, rtol, preconditioner, info):
         alpha = rz / denom
         x = x + alpha * p
         r = r - alpha * ap
+        if trace is not None:
+            trace.append(r.norm().item() / initial)
         if r.norm().item() <= rtol * initial:
             break
         z = preconditioner(r)
@@ -86,6 +96,8 @@ def _pcg(matvec, b, iterations, rtol, preconditioner, info):
         rz = new_rz
     if info is not None:
         info.update(cg_iterations=done, cg_relative_residual=r.norm().item() / initial)
+        if trace is not None:
+            info['cg_residual_history'] = trace
     return x
 
 
@@ -128,6 +140,44 @@ def top_eigenvalue(output, theta, iterations=10, generator=None, start=None, inf
     return value, v
 
 
+def lanczos_spectrum(output, theta, iterations=60, generator=None, info=None):
+    """Ritz values of G = J.T J / n from ``iterations`` Lanczos steps (full reorthogonalisation).
+
+    The largest Ritz values converge first, so the top few are close to the top
+    eigenvalues of G; the rest are a coarse picture of the spectrum. Also
+    returns a Hutchinson-style trace estimate (mean Rayleigh quotient of the
+    random start vector times the dimension). Matrix-free: one JVP and one VJP
+    per step. Returns ``(ritz_values ascending, trace_estimate)``.
+    """
+    theta = theta.detach()
+    _, _, gv = _gn_operator(output, theta, info)
+    q = torch.randn(theta.shape, device=theta.device, dtype=theta.dtype, generator=generator)
+    q = q / q.norm()
+    basis, alphas, betas = [q], [], []
+    trace = None
+    for _ in range(max(1, iterations)):
+        w = gv(q).detach()
+        a = w.dot(q)
+        if trace is None:
+            trace = float(a) * theta.numel()
+        w = w - a * q - (betas[-1] * basis[-2] if betas else 0)
+        for v in basis:            # full reorthogonalisation
+            w = w - w.dot(v) * v
+        alphas.append(float(a))
+        beta = w.norm()
+        if not torch.isfinite(beta) or beta <= 1e-12 * max(1.0, abs(float(a))):
+            break
+        betas.append(beta)
+        q = w / beta
+        basis.append(q)
+    k = len(alphas)
+    t = torch.diag(torch.tensor(alphas, dtype=torch.float64))
+    if k > 1:
+        off = torch.tensor([float(b) for b in betas[:k - 1]], dtype=torch.float64)
+        t = t + torch.diag(off, 1) + torch.diag(off, -1)
+    return torch.linalg.eigvalsh(t), trace
+
+
 def gauss_newton_diagonal(output, theta, probes=4, generator=None, info=None):
     """Unbiased estimate of diag(J.T J / n) from Rademacher output probes (VJPs only)."""
     theta = theta.detach()
@@ -142,7 +192,7 @@ def gauss_newton_diagonal(output, theta, probes=4, generator=None, info=None):
 
 
 def soft_project(output, theta, direction, damping, iterations=20, *,
-                 preconditioner=None, info=None, rtol=1e-5):
+                 preconditioner=None, info=None, rtol=1e-5, history=False):
     """Solve (I + J.T J / (n * damping)) d = direction for mean MSE.
 
     ``preconditioner`` may be a tensor holding diag(J.T J / n); it is turned
@@ -165,10 +215,23 @@ def soft_project(output, theta, direction, damping, iterations=20, *,
         apply = lambda r: r * inverse
     start = time.perf_counter()
     cg_info = {}
-    d = cg(mv, direction.detach(), iterations, rtol, preconditioner=apply, info=cg_info)
+    d = cg(mv, direction.detach(), iterations, rtol, preconditioner=apply, info=cg_info,
+           history=history)
     _add_time(info, 'time_cg', start)
     info.update(cg_info)
     return d
+
+
+def projected_curvature(output, theta, direction):
+    """Rayleigh quotient u.T G u / u.T u of a direction under G = J.T J / n.
+
+    Half of it times a squared step length is the first-order teacher drift
+    (mean half-MSE) of a step along ``direction``; a well-projected direction
+    has a much smaller value than the raw objective gradient.
+    """
+    _, _, gv = _gn_operator(output, theta.detach())
+    u = direction.detach()
+    return float(u.dot(gv(u)) / u.dot(u))
 
 
 def continuation_step(theta, output, target, objective, *, damping=1e-3,
@@ -176,7 +239,7 @@ def continuation_step(theta, output, target, objective, *, damping=1e-3,
                       tolerance=1e-4, min_step=1e-6, generator=None,
                       relative_damping=None, power_iterations=8,
                       precondition=None, diagonal_probes=4,
-                      diagnostics=False, state=None):
+                      diagnostics=False, state=None, cg_history=False, curvature=False):
     """Ascent step, restoration and backtracking. Step size is absolute L2 norm.
 
     Optional, backward-compatible extensions:
@@ -195,9 +258,16 @@ def continuation_step(theta, output, target, objective, *, damping=1e-3,
       instead of ``generator``, so ascent directions stay paired across solver
       settings.
 
+    * ``cg_history=True``: the info dict carries ``cg_residual_history`` (relative
+      residual after every CG iteration).
+    * ``curvature=True``: the info dict carries ``gradient_curvature`` and
+      ``projected_curvature``, the Rayleigh quotients of the raw ascent direction
+      and of the projected direction under G (two extra matrix-vector products).
+
     Any of these options implies ``diagnostics``.
     """
-    if relative_damping is not None or precondition is not None or state is not None:
+    if (relative_damping is not None or precondition is not None or state is not None
+            or cg_history or curvature):
         diagnostics = True
     if not diagnostics:
         return _continuation_step_legacy(theta, output, target, objective, damping=damping,
@@ -236,8 +306,15 @@ def continuation_step(theta, output, target, objective, *, damping=1e-3,
         start = time.perf_counter()
         pre = gauss_newton_diagonal(output, theta, diagonal_probes, estimator)
         diag['time_preconditioner'] = time.perf_counter() - start
-    d = soft_project(output, theta, g, used, cg_steps, preconditioner=pre, info=diag)
+    d = soft_project(output, theta, g, used, cg_steps, preconditioner=pre, info=diag,
+                     history=cg_history)
     diag['projected_cosine'] = float(d.dot(g) / (d.norm() * g.norm() + 1e-30))
+    if curvature:
+        start = time.perf_counter()
+        diag['gradient_curvature'] = projected_curvature(output, theta, g)
+        diag['projected_curvature'] = (projected_curvature(output, theta, d)
+                                       if torch.isfinite(d).all() and d.norm() > 0 else float('nan'))
+        diag['time_curvature'] = time.perf_counter() - start
     diag.setdefault('time_jvp', 0.0)
     diag.setdefault('time_vjp', 0.0)
     if not torch.isfinite(d).all() or d.norm() < 1e-12:
