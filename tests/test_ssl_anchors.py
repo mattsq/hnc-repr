@@ -140,3 +140,20 @@ def test_pretraining_g3_additions_are_backward_compatible():
     assert not log1['stopped_at_budget'] and log1['last_step'] == 30
     m2, log2 = pretrain_strong(pool, cfg, steps=100000, max_seconds=0.2, patience=10 ** 6)
     assert log2['stopped_at_budget'] and log2['last_step'] < 100000
+
+
+def test_driver_tap_split_and_walk_member():
+    z = np.arange(24).reshape(2, 12)
+    parts = driver.tap_split(z, 4)
+    assert len(parts) == 3 and np.array_equal(np.concatenate(parts, axis=1), z)
+    pool = _pool()
+    ssl = SSLConfig(objective='vicreg', **SMALL)
+    model, _ = pretrain_ssl(pool, ssl, PretrainConfig(steps=20, seed=0, batch=32))
+    theta, run = functional_model(model)
+    rows = preserved_rows(pool[:32], pool, ssl, torch.Generator().manual_seed(0))
+    target = run(theta, rows)[0].detach()
+    cfg = dict(driver.STAGE2, steps=3, cg_steps=20)
+    t, steps = driver.walk_member(run, theta, rows, target, None, torch.Generator().manual_seed(1),
+                                  cfg, tolerance=1e-3)
+    assert len(steps) == 3 and all(s['accepted'] for s in steps)
+    assert all(s['cg_relative_residual'] is not None for s in steps)
