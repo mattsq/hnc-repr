@@ -6,7 +6,7 @@ Does a bank of HNC continuation endpoints (anchor concatenated with 1, 2, 4 or 8
 
 ## Verdict
 
-**H1 is not supported in the low-label regime.** On both datasets, at 16, 32, 64 and 128 labels, no HNC bank (any objective, any member count) improves accuracy or AUROC over the anchor by a margin distinguishable from zero; the paired differences sit within about ±1 percentage point. Against an independent ensemble of equal size, HNC banks are never better at low labels and are significantly worse on the synthetic task in several cells (about −1 to −1.5 points at 16 and 32 labels). The pattern the hypothesis predicted is reversed: what gain there is appears **only with full labels** (600 rows) on the synthetic task, where residual-steered banks beat the anchor by +3.4 (1 member) to +9.3 points (8 members) and beat the independent ensemble by about +3 points at 2 and 4 members. That full-label gain needs the extra dimensions: projected back to 16 dimensions (PCA16) the bank is no better than the anchor, and a single wider anchor with the same embedding size does as well (the difference is within ±1 point for residual banks). Random-walk endpoints do almost as well as steered ones at low labels, and CKA steering sits between random and residual at full labels. Breast cancer shows no detectable effect anywhere; with 85 labelled rows and 86 test rows it is near ceiling and underpowered. HNC endpoints are also **not cheaper** to build than independent members in this setup: per member, residual steering costs 2.1× to 2.9× an independent pretraining run, CKA 1.1× to 1.3×, random about 1×, because pretraining here is only 300 Adam steps (0.4 s). Source drift stays small (held-out teacher MSE about 2e-4 to 4e-4 for steered members and 4e-5 for random ones, relative weight distance 2% to 3%).
+**H1 is not supported in the low-label regime.** On both datasets, at 16, 32, 64 and 128 labels, no HNC bank (any objective, any member count) improves accuracy or AUROC over the anchor by a margin distinguishable from zero; the paired differences sit within about ±1 percentage point. Against an independent ensemble of equal size, HNC banks are never better at low labels and are significantly worse on the synthetic task in several cells (about −1 to −1.5 points at 16 and 32 labels). The pattern the hypothesis predicted is reversed: what gain there is appears **only with full labels** (600 rows) on the synthetic task, where residual-steered banks beat the anchor by +3.4 (1 member) to +9.3 points (8 members) and beat the independent ensemble by about +3 points at 2 and 4 members. That full-label gain needs the extra dimensions: projected back to 16 dimensions (PCA16) the bank is no better than the anchor, and a single wider anchor with the same embedding size does as well (the difference is within ±1 point for residual banks). A duplicated-anchor control (m + 1 exact copies of the anchor, same tuned probe) shows no gain over the anchor, so these differences are not a probe-scaling artefact. Random-walk endpoints do almost as well as steered ones at low labels, and CKA steering sits between random and residual at full labels. Breast cancer shows no detectable effect anywhere; with 85 labelled rows and 86 test rows it is near ceiling and underpowered. HNC endpoints are also **not cheaper** to build than independent members in this setup: per member, residual steering costs 2.1× to 2.9× an independent pretraining run, CKA 1.1× to 1.3×, random about 1×, because pretraining here is only 300 Adam steps (0.4 s). Source drift stays small (held-out teacher MSE about 2e-4 to 4e-4 for steered members and 4e-5 for random ones, relative weight distance 2% to 3%).
 
 **Reading for the project:** with the current tiny MLP and short pretraining, null-space endpoints add linear accessibility only when there are enough labels to use the extra dimensions, and then no more than a wider single encoder does. Before more H1 sweeps, the anchor needs a realistic pretraining budget (so that the cost comparison is meaningful) and the steering objective needs to target information a low-label probe can use (E2 and E5).
 
@@ -17,12 +17,12 @@ Does a bank of HNC continuation endpoints (anchor concatenated with 1, 2, 4 or 8
 - Datasets: `synthetic` (4000 rows; the test split is already 600 rows, so no resizing was needed) and `breast-cancer` (569 rows). Splits are the existing 40/20/10/15/15 partitions from `split_indices`; the 15% probe-train split is the label pool and the 15% probe-test split is the evaluation set.
 - Encoder and continuation: defaults of `hnc_repr.tabular` (width 64, embedding 16, 300 pretraining steps, 10 continuation steps per member, steering size 256, CG 12, damping 1e-3, step size 0.1, tolerance 1e-4, corruption 0.3). For each seed and objective one chain of 8 endpoints is built; banks of 1, 2, 4 and 8 members are prefixes of that chain (member k is steered against the anchor and members 1..k-1, as in the pilot).
 - Grid: objectives cka, residual, random; members 1, 2, 4, 8; label budgets 16, 32, 64, 128, full; seeds 0 to 4. For each seed and budget below the pool size, 5 label draws are averaged (1 draw for full labels). All representations are probed on the same draws, so differences are paired.
-- Baselines in every cell: raw linear, anchor, raw + anchor, independent ensemble (anchor + m separately pretrained encoders, seeds as in the pilot), single wider anchor (embedding 16(m+1), hidden width 64√(m+1) so its parameter count roughly tracks the m+1 encoders), PCA-to-16 versions of HNC and independent banks, and raw + HNC bank.
+- Baselines in every cell: raw linear, anchor, raw + anchor, duplicated anchor (m + 1 exact copies, a control for probe-scaling artefacts), independent ensemble (anchor + m separately pretrained encoders, seeds as in the pilot), single wider anchor (embedding 16(m+1), hidden width 64√(m+1) so its parameter count roughly tracks the m+1 encoders), PCA-to-16 versions of HNC and independent banks, and raw + HNC bank.
 - Statistics: per-seed values are averaged over label draws; cells show the mean paired difference across 5 seeds with a two-sided 95% t-interval (4 degrees of freedom). Bold marks intervals that exclude zero. No correction for the many cells compared, so isolated bold cells should be read as noise.
 
 ## Results
 
-Full tables, including AUROC, log loss, wide-anchor, PCA16 and raw + bank comparisons, are in [summary.md](summary.md); raw per-seed JSON is in `raw/`.
+Full tables, including AUROC, log loss, duplicated-anchor, wide-anchor, PCA16 and raw + bank comparisons, are in [summary.md](summary.md); raw per-seed JSON is in `raw/`.
 
 ### Synthetic interaction task (label pool 600 rows, test 600 rows)
 
@@ -171,6 +171,45 @@ Independent pretraining: 0.41 s per member (anchor, first fit incl. warm-up: 0.4
 | cka | 0.47 | 1.14 | 1.00 | 3.70e-04 | 0.3513 | 0.3517 |
 | residual | 0.88 | 2.12 | 0.93 | 2.84e-04 | 0.3513 | 0.3517 |
 | random | 0.37 | 0.89 | 1.00 | 3.94e-05 | 0.3513 | 0.3512 |
+### Duplicated-anchor control
+
+Added after the E2 thread found that, with the fixed C = 1 in `probes.probe`, concatenating exact copies of the anchor moves accuracy (+1.1 to +1.7 points on breast cancer). Here the control is m + 1 exact copies of the anchor, probed with the same per-block scaling and the same nested C tuning as every other representation. Because C is tuned, the duplication artefact largely disappears: duplicated anchor minus anchor is within ±0.8 points with every interval including zero, on both datasets, at every budget and member count (AUROC within ±0.4 points). Subtracting the duplicated anchor instead of the anchor therefore leaves the conclusions unchanged. On synthetic, HNC banks minus duplicated anchor stay within ±1 point at 16 to 128 labels (residual and random banks within ±0.2 points up to 64 labels, which shows that the tuned probe treats them almost exactly like copies of the anchor), and the full-label gains remain (residual +3.0 to +9.3 points, CKA +1.1 to +5.1, random +0.4 to +5.1). On breast cancer, every HNC minus duplicated-anchor difference is within ±0.5 points. A re-run with the control added reproduced all earlier numbers exactly.
+
+**Synthetic: HNC bank minus duplicated anchor (m + 1 copies), test accuracy (percentage points)**
+
+| objective | members | 16 | 32 | 64 | 128 | full |
+|---|---|---|---|---|---|---|
+| (any) | 1 | -0.7 [-1.8, +0.5] | -0.4 [-1.0, +0.2] | -0.8 [-1.7, +0.1] | **-0.2 [-0.4, -0.0]** | +1.1 [-0.8, +2.9] |
+| (any) | 2 | -0.3 [-2.9, +2.2] | -0.0 [-0.5, +0.5] | -0.6 [-2.2, +0.9] | +0.1 [-0.1, +0.3] | **+2.6 [+0.8, +4.4]** |
+| (any) | 4 | +0.3 [-0.2, +0.8] | +0.2 [-0.1, +0.4] | +0.5 [-1.0, +2.0] | +0.4 [-0.3, +1.1] | **+4.3 [+2.8, +5.8]** |
+| (any) | 8 | +0.9 [-1.0, +2.7] | +0.2 [-0.0, +0.4] | **+0.4 [+0.0, +0.7]** | +0.6 [-0.0, +1.2] | **+5.1 [+2.7, +7.6]** |
+| residual | 1 | -0.0 [-0.2, +0.1] | -0.2 [-0.4, +0.0] | -0.0 [-0.3, +0.3] | +0.3 [-0.4, +1.0] | +3.0 [-0.1, +6.1] |
+| residual | 2 | +0.0 [-0.1, +0.1] | -0.0 [-0.1, +0.1] | -0.1 [-0.3, +0.2] | +0.4 [-0.2, +1.0] | **+5.8 [+1.9, +9.8]** |
+| residual | 4 | -0.0 [-0.1, +0.1] | +0.0 [-0.1, +0.2] | -0.0 [-0.1, +0.1] | +0.4 [-0.3, +1.2] | **+8.4 [+6.7, +10.0]** |
+| residual | 8 | -0.0 [-0.1, +0.1] | +0.0 [-0.1, +0.1] | +0.0 [-0.1, +0.1] | **+0.9 [+0.1, +1.8]** | **+9.3 [+7.5, +11.2]** |
+| random | 1 | -0.0 [-0.1, +0.1] | -0.1 [-0.2, +0.0] | -0.0 [-0.1, +0.0] | -0.1 [-0.3, +0.1] | +0.4 [-0.2, +1.0] |
+| random | 2 | -0.0 [-0.1, +0.0] | +0.0 [-0.1, +0.1] | -0.0 [-0.1, +0.1] | -0.2 [-0.4, +0.0] | +1.6 [-0.1, +3.3] |
+| random | 4 | -0.0 [-0.1, +0.1] | +0.0 [-0.1, +0.1] | -0.0 [-0.1, +0.1] | +0.0 [-0.1, +0.1] | **+3.1 [+2.0, +4.3]** |
+| random | 8 | -0.0 [-0.1, +0.1] | +0.0 [-0.1, +0.1] | **+0.1 [+0.0, +0.1]** | -0.0 [-0.1, +0.0] | **+5.1 [+3.6, +6.6]** |
+
+**Synthetic: duplicated anchor minus anchor, test accuracy (percentage points; the same for every objective row, shown once per member count)**
+
+| objective | members | 16 | 32 | 64 | 128 | full |
+|---|---|---|---|---|---|---|
+| (any) | 1 | -0.7 [-1.9, +0.5] | +0.2 [-1.1, +1.5] | +0.8 [-0.4, +2.1] | -0.5 [-1.1, +0.2] | +0.4 [-0.2, +1.0] |
+| (any) | 2 | -0.5 [-1.6, +0.6] | -0.3 [-2.0, +1.3] | +0.8 [-1.8, +3.5] | -0.2 [-0.7, +0.2] | +0.2 [-1.0, +1.4] |
+| (any) | 4 | -0.7 [-3.0, +1.6] | -0.5 [-1.1, +0.1] | +0.3 [-1.6, +2.2] | +0.1 [-0.4, +0.6] | -0.0 [-1.1, +1.0] |
+| (any) | 8 | -0.1 [-0.5, +0.2] | -0.1 [-0.4, +0.2] | +0.2 [-1.1, +1.6] | -0.0 [-0.3, +0.2] | -0.1 [-0.2, +0.0] |
+
+**Breast cancer: duplicated anchor minus anchor, test accuracy (percentage points)**
+
+| objective | members | 16 | 32 | 64 | full |
+|---|---|---|---|---|---|
+| (any) | 1 | -0.2 [-0.6, +0.1] | +0.1 [-0.2, +0.4] | +0.3 [-0.9, +1.6] | +0.5 [-0.8, +1.8] |
+| (any) | 2 | -0.1 [-0.4, +0.1] | -0.2 [-0.6, +0.2] | +0.2 [-0.9, +1.3] | +0.5 [-0.8, +1.8] |
+| (any) | 4 | -0.2 [-0.8, +0.3] | -0.1 [-0.6, +0.3] | +0.4 [-0.7, +1.4] | +0.5 [-0.3, +1.3] |
+| (any) | 8 | +0.1 [-0.3, +0.6] | -0.2 [-0.6, +0.2] | -0.0 [-0.5, +0.4] | +0.5 [-0.3, +1.3] |
+
 ### Other comparisons (from summary.md)
 
 - **HNC bank minus wide anchor.** No consistent difference at low labels on either dataset. At full labels on synthetic, residual banks tie the wide anchor (−0.9 to +0.6 points), while CKA and random banks lose to it (up to −5.1 points at 8 members).

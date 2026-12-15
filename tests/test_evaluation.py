@@ -56,7 +56,7 @@ def test_run_job_smoke():
     cfg = dict(DEFAULTS, pretrain_steps=3, steps=1, cg_steps=2)
     res = run_job(('breast-cancer', 0, ['random'], [1], [16, None], 1, cfg))
     metrics = res['results']['16']['metrics']
-    for name in ['raw', 'anchor', 'independent/m1', 'wide/m1', 'hnc:random/m1', 'hnc_pca:random/m1']:
+    for name in ['raw', 'anchor', 'anchor_dup/m1', 'independent/m1', 'wide/m1', 'hnc:random/m1', 'hnc_pca:random/m1']:
         assert 0 <= metrics[name]['accuracy'] <= 1
     assert metrics['hnc_pca:random/m1']['dimension'] <= 15
     assert res['results']['full']['labels'] == res['split_sizes']['probe_train']

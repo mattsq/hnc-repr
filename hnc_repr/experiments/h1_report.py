@@ -47,6 +47,8 @@ def comparisons(obj, m):
     return {
         'HNC bank - anchor': (h, 'anchor'),
         'HNC bank - independent': (h, f'independent/m{m}'),
+        'HNC bank - duplicated anchor': (h, f'anchor_dup/m{m}'),
+        'duplicated anchor - anchor': (f'anchor_dup/m{m}', 'anchor'),
         'HNC bank - wide anchor': (h, f'wide/m{m}'),
         'HNC PCA16 - anchor': (f'hnc_pca:{obj}/m{m}', 'anchor'),
         'HNC PCA16 - independent PCA16': (f'hnc_pca:{obj}/m{m}', f'independent_pca/m{m}'),
@@ -74,7 +76,7 @@ def main(root):
             lines.append('|---|' + '---|' * len(budgets))
             names = ['raw', 'anchor', 'raw+anchor']
             for m in r0['member_grid']:
-                names += [f'independent/m{m}', f'wide/m{m}'] + [f'hnc:{o}/m{m}' for o in r0['objectives']]
+                names += [f'anchor_dup/m{m}', f'independent/m{m}', f'wide/m{m}'] + [f'hnc:{o}/m{m}' for o in r0['objectives']]
             for name in names:
                 row = [f'{100*np.mean(values(rs, b, name, metric)):.1f}' for b in budgets]
                 lines.append(f'| {name} | ' + ' | '.join(row) + ' |')

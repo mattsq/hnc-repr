@@ -132,6 +132,9 @@ def run_job(job):
         timing['independent_pretrain_s'].append(time.perf_counter() - start)
         ind_tr.append(embed(model, tr)); ind_te.append(embed(model, te))
     for m in member_grid:
+        # Control: m + 1 exact copies of the anchor. Any gain here is a probe artefact
+        # (per-block scaling changes the effective regularisation), not new information.
+        reps[f'anchor_dup/m{m}'] = ([a_tr] * (m + 1), [a_te] * (m + 1), None)
         reps[f'independent/m{m}'] = (ind_tr[:m + 1], ind_te[:m + 1], None)
         reps[f'independent_pca/m{m}'] = (ind_tr[:m + 1], ind_te[:m + 1], cfg['embedding'])
         width, emb = wide_shape(m, cfg)
