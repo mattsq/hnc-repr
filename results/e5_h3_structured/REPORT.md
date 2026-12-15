@@ -133,7 +133,7 @@ What this changes:
 
 ## Notes for README / follow-ups
 
-- The objective lives in `hnc_repr/structured_objectives.py` (`make_pseudo_task_objective`, `pseudo_task_spec`). It is not wired into `tabular.py`'s CLI because that file is frozen.
+- The objective lives in `hnc_repr/structured_objectives.py` (`make_pseudo_task_objective`, `pseudo_task_spec`). It is not wired into `tabular.py`'s CLI because that file is frozen. (Collected into the README, "Running the experiments".)
 - Worth trying next: steer on a *rotating* random subset of columns per step (to prevent specialising to the steering family), a larger steering row set, combining pseudo-task with residual novelty, and E2-style drift-matched frontiers.
 
 ## Raw files
