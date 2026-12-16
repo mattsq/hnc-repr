@@ -3,137 +3,199 @@
 
 | table | anchor | tap | bank | score | − anchor | − independent (same size) | − duplicate | − random walk (same size) | − random encoder | − wide | − raw | − raw+anchor | − anchor all taps |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| adult | vicreg | tap1 | residual_4 | 0.850 [1] | +0.6 ± nan | +0.6 ± nan | +0.6 ± nan | -0.2 ± nan | +0.1 ± nan | — | — | — | — |
-| adult | vicreg | tap1 | logdet_4 | 0.848 [1] | +0.3 ± nan | +0.3 ± nan | +0.3 ± nan | -0.4 ± nan | -0.2 ± nan | — | — | — | — |
-| adult | vicreg | tap1 | random_4 | 0.852 [1] | +0.7 ± nan | +0.8 ± nan | +0.8 ± nan | — | +0.3 ± nan | — | — | — | — |
-| adult | vicreg | tap2 | residual_4 | 0.845 [1] | +0.3 ± nan | +0.3 ± nan | +0.2 ± nan | -0.5 ± nan | -0.5 ± nan | — | — | — | — |
-| adult | vicreg | tap2 | logdet_4 | 0.844 [1] | +0.2 ± nan | +0.1 ± nan | +0.1 ± nan | -0.7 ± nan | -0.6 ± nan | — | — | — | — |
-| adult | vicreg | tap2 | random_4 | 0.850 [1] | +0.8 ± nan | +0.8 ± nan | +0.7 ± nan | — | +0.1 ± nan | — | — | — | — |
-| adult | vicreg | tap3 | residual_4 | 0.844 [1] | +0.2 ± nan | +0.0 ± nan | +0.1 ± nan | -0.6 ± nan | -0.3 ± nan | — | — | — | — |
-| adult | vicreg | tap3 | logdet_4 | 0.844 [1] | +0.1 ± nan | +0.0 ± nan | +0.1 ± nan | -0.6 ± nan | -0.3 ± nan | — | — | — | — |
-| adult | vicreg | tap3 | random_4 | 0.850 [1] | +0.7 ± nan | +0.6 ± nan | +0.6 ± nan | — | +0.3 ± nan | — | — | — | — |
-| adult | vicreg | tap4 | residual_4 | 0.844 [1] | +0.5 ± nan | +0.2 ± nan | +0.4 ± nan | -0.4 ± nan | -0.3 ± nan | +0.2 ± nan | +0.4 ± nan | -0.1 ± nan | -0.1 ± nan |
-| adult | vicreg | tap4 | logdet_4 | 0.841 [1] | +0.2 ± nan | -0.1 ± nan | +0.1 ± nan | -0.6 ± nan | -0.5 ± nan | -0.0 ± nan | +0.1 ± nan | -0.4 ± nan | -0.3 ± nan |
-| adult | vicreg | tap4 | random_4 | 0.848 [1] | +0.8 ± nan | +0.5 ± nan | +0.7 ± nan | — | +0.1 ± nan | +0.6 ± nan | +0.7 ± nan | +0.3 ± nan | +0.3 ± nan |
-| adult | vicreg | tap4 | residual_2 | 0.841 [1] | +0.1 ± nan | -0.0 ± nan | +0.0 ± nan | -0.6 ± nan | -0.6 ± nan | -0.1 ± nan | +0.0 ± nan | -0.5 ± nan | -0.4 ± nan |
-| adult | vicreg | tap4 | logdet_2 | 0.840 [1] | +0.1 ± nan | -0.1 ± nan | -0.0 ± nan | -0.6 ± nan | -0.7 ± nan | -0.2 ± nan | -0.1 ± nan | -0.5 ± nan | -0.5 ± nan |
-| california-housing | vicreg | tap1 | residual_4 | 0.762 [1] | +2.0 ± nan | -0.2 ± nan | +1.7 ± nan | +0.4 ± nan | +7.1 ± nan | — | — | — | — |
-| california-housing | vicreg | tap1 | logdet_4 | 0.766 [1] | +2.4 ± nan | +0.2 ± nan | +2.1 ± nan | +0.8 ± nan | +7.5 ± nan | — | — | — | — |
-| california-housing | vicreg | tap1 | random_4 | 0.758 [1] | +1.6 ± nan | -0.5 ± nan | +1.4 ± nan | — | +6.8 ± nan | — | — | — | — |
-| california-housing | vicreg | tap2 | residual_4 | 0.761 [1] | +1.3 ± nan | -0.1 ± nan | +1.3 ± nan | +0.4 ± nan | +4.4 ± nan | — | — | — | — |
-| california-housing | vicreg | tap2 | logdet_4 | 0.767 [1] | +1.9 ± nan | +0.6 ± nan | +1.9 ± nan | +1.0 ± nan | +5.0 ± nan | — | — | — | — |
-| california-housing | vicreg | tap2 | random_4 | 0.757 [1] | +1.0 ± nan | -0.4 ± nan | +1.0 ± nan | — | +4.1 ± nan | — | — | — | — |
-| california-housing | vicreg | tap3 | residual_4 | 0.763 [1] | +2.0 ± nan | +0.1 ± nan | +2.1 ± nan | +0.8 ± nan | +2.4 ± nan | — | — | — | — |
-| california-housing | vicreg | tap3 | logdet_4 | 0.763 [1] | +2.0 ± nan | +0.1 ± nan | +2.1 ± nan | +0.8 ± nan | +2.4 ± nan | — | — | — | — |
-| california-housing | vicreg | tap3 | random_4 | 0.755 [1] | +1.2 ± nan | -0.7 ± nan | +1.3 ± nan | — | +1.6 ± nan | — | — | — | — |
-| california-housing | vicreg | tap4 | residual_4 | 0.752 [1] | +0.7 ± nan | -0.7 ± nan | +1.3 ± nan | +0.1 ± nan | -0.2 ± nan | +1.3 ± nan | +7.4 ± nan | -0.0 ± nan | +0.0 ± nan |
-| california-housing | vicreg | tap4 | logdet_4 | 0.761 [1] | +1.6 ± nan | +0.2 ± nan | +2.1 ± nan | +1.0 ± nan | +0.7 ± nan | +2.1 ± nan | +8.3 ± nan | +0.8 ± nan | +0.9 ± nan |
-| california-housing | vicreg | tap4 | random_4 | 0.751 [1] | +0.6 ± nan | -0.8 ± nan | +1.2 ± nan | — | -0.3 ± nan | +1.2 ± nan | +7.3 ± nan | -0.1 ± nan | -0.1 ± nan |
-| california-housing | vicreg | tap4 | residual_2 | 0.747 [1] | +0.2 ± nan | -0.9 ± nan | +0.5 ± nan | +0.1 ± nan | -0.7 ± nan | +0.7 ± nan | +6.9 ± nan | -0.6 ± nan | -0.5 ± nan |
-| california-housing | vicreg | tap4 | logdet_2 | 0.752 [1] | +0.7 ± nan | -0.3 ± nan | +1.1 ± nan | +0.7 ± nan | -0.2 ± nan | +1.2 ± nan | +7.4 ± nan | -0.0 ± nan | +0.0 ± nan |
-| synthetic | vicreg | tap1 | residual_4 | 0.844 [1] | +4.0 ± nan | +0.1 ± nan | +4.0 ± nan | +1.6 ± nan | +0.8 ± nan | — | — | — | — |
-| synthetic | vicreg | tap1 | logdet_4 | 0.843 [1] | +3.9 ± nan | +0.0 ± nan | +4.0 ± nan | +1.5 ± nan | +0.7 ± nan | — | — | — | — |
-| synthetic | vicreg | tap1 | random_4 | 0.828 [1] | +2.4 ± nan | -1.5 ± nan | +2.5 ± nan | — | -0.8 ± nan | — | — | — | — |
-| synthetic | vicreg | tap2 | residual_4 | 0.843 [1] | +3.9 ± nan | +0.3 ± nan | +4.0 ± nan | +1.5 ± nan | -0.3 ± nan | — | — | — | — |
-| synthetic | vicreg | tap2 | logdet_4 | 0.843 [1] | +3.9 ± nan | +0.3 ± nan | +3.9 ± nan | +1.4 ± nan | -0.3 ± nan | — | — | — | — |
-| synthetic | vicreg | tap2 | random_4 | 0.829 [1] | +2.5 ± nan | -1.1 ± nan | +2.5 ± nan | — | -1.7 ± nan | — | — | — | — |
-| synthetic | vicreg | tap3 | residual_4 | 0.839 [1] | +3.3 ± nan | -0.1 ± nan | +3.2 ± nan | +1.1 ± nan | -0.7 ± nan | — | — | — | — |
-| synthetic | vicreg | tap3 | logdet_4 | 0.845 [1] | +4.0 ± nan | +0.6 ± nan | +3.9 ± nan | +1.8 ± nan | +0.0 ± nan | — | — | — | — |
-| synthetic | vicreg | tap3 | random_4 | 0.828 [1] | +2.3 ± nan | -1.2 ± nan | +2.1 ± nan | — | -1.8 ± nan | — | — | — | — |
-| synthetic | vicreg | tap4 | residual_4 | 0.837 [1] | +3.3 ± nan | -0.2 ± nan | +3.2 ± nan | +1.2 ± nan | -0.4 ± nan | +1.2 ± nan | +5.0 ± nan | +3.1 ± nan | +3.1 ± nan |
-| synthetic | vicreg | tap4 | logdet_4 | 0.843 [1] | +3.9 ± nan | +0.4 ± nan | +3.8 ± nan | +1.8 ± nan | +0.1 ± nan | +1.8 ± nan | +5.6 ± nan | +3.7 ± nan | +3.6 ± nan |
-| synthetic | vicreg | tap4 | random_4 | 0.825 [1] | +2.1 ± nan | -1.4 ± nan | +2.0 ± nan | — | -1.6 ± nan | -0.0 ± nan | +3.8 ± nan | +1.9 ± nan | +1.9 ± nan |
-| synthetic | vicreg | tap4 | residual_2 | 0.830 [1] | +2.6 ± nan | +0.2 ± nan | +2.5 ± nan | +0.8 ± nan | -1.2 ± nan | +0.5 ± nan | +4.3 ± nan | +2.4 ± nan | +2.3 ± nan |
-| synthetic | vicreg | tap4 | logdet_2 | 0.834 [1] | +3.0 ± nan | +0.6 ± nan | +2.9 ± nan | +1.2 ± nan | -0.8 ± nan | +0.8 ± nan | +4.7 ± nan | +2.8 ± nan | +2.7 ± nan |
-| synthetic | vime | tap1 | residual_4 | 0.855 [1] | +1.7 ± nan | -1.2 ± nan | +2.0 ± nan | -0.1 ± nan | +1.9 ± nan | — | — | — | — |
-| synthetic | vime | tap1 | logdet_4 | 0.844 [1] | +0.6 ± nan | -2.3 ± nan | +0.9 ± nan | -1.3 ± nan | +0.8 ± nan | — | — | — | — |
-| synthetic | vime | tap1 | random_4 | 0.856 [1] | +1.9 ± nan | -1.1 ± nan | +2.1 ± nan | — | +2.1 ± nan | — | — | — | — |
-| synthetic | vime | tap2 | residual_4 | 0.852 [1] | +1.3 ± nan | -2.0 ± nan | +1.4 ± nan | -1.4 ± nan | +0.6 ± nan | — | — | — | — |
-| synthetic | vime | tap2 | logdet_4 | 0.851 [1] | +1.2 ± nan | -2.1 ± nan | +1.3 ± nan | -1.5 ± nan | +0.5 ± nan | — | — | — | — |
-| synthetic | vime | tap2 | random_4 | 0.866 [1] | +2.7 ± nan | -0.6 ± nan | +2.8 ± nan | — | +2.0 ± nan | — | — | — | — |
-| synthetic | vime | tap3 | residual_4 | 0.860 [1] | +0.6 ± nan | -0.8 ± nan | +0.8 ± nan | -1.3 ± nan | +1.4 ± nan | — | — | — | — |
-| synthetic | vime | tap3 | logdet_4 | 0.856 [1] | +0.3 ± nan | -1.2 ± nan | +0.4 ± nan | -1.7 ± nan | +1.1 ± nan | — | — | — | — |
-| synthetic | vime | tap3 | random_4 | 0.873 [1] | +2.0 ± nan | +0.5 ± nan | +2.1 ± nan | — | +2.8 ± nan | — | — | — | — |
-| synthetic | vime | tap4 | residual_4 | 0.851 [1] | -0.3 ± nan | -1.8 ± nan | -0.2 ± nan | -2.3 ± nan | +0.9 ± nan | -0.7 ± nan | +6.4 ± nan | -0.3 ± nan | -1.2 ± nan |
-| synthetic | vime | tap4 | logdet_4 | 0.853 [1] | -0.1 ± nan | -1.6 ± nan | -0.0 ± nan | -2.1 ± nan | +1.1 ± nan | -0.5 ± nan | +6.6 ± nan | -0.1 ± nan | -0.9 ± nan |
-| synthetic | vime | tap4 | random_4 | 0.874 [1] | +2.0 ± nan | +0.6 ± nan | +2.1 ± nan | — | +3.2 ± nan | +1.6 ± nan | +8.7 ± nan | +2.0 ± nan | +1.2 ± nan |
-| synthetic | vime | tap4 | residual_2 | 0.847 [1] | -0.6 ± nan | -1.4 ± nan | -0.5 ± nan | -1.5 ± nan | +0.6 ± nan | -1.1 ± nan | +6.1 ± nan | -0.6 ± nan | -1.5 ± nan |
-| synthetic | vime | tap4 | logdet_2 | 0.855 [1] | +0.1 ± nan | -0.7 ± nan | +0.2 ± nan | -0.8 ± nan | +1.3 ± nan | -0.3 ± nan | +6.8 ± nan | +0.1 ± nan | -0.8 ± nan |
+| adult | vicreg | tap1 | residual_4 | 0.843 [2] | +0.2 ± 4.4 | +0.3 ± 3.4 | +0.3 ± 3.9 | -0.2 ± 0.1 | -0.2 ± 4.0 | — | — | — | — |
+| adult | vicreg | tap1 | logdet_4 | 0.843 [2] | +0.2 ± 1.3 | +0.3 ± 0.3 | +0.3 ± 0.8 | -0.2 ± 3.0 | -0.2 ± 0.9 | — | — | — | — |
+| adult | vicreg | tap1 | random_4 | 0.845 [2] | +0.4 ± 4.2 | +0.5 ± 3.2 | +0.5 ± 3.8 | — | -0.0 ± 3.9 | — | — | — | — |
+| adult | vicreg | tap2 | residual_4 | 0.839 [2] | +0.0 ± 3.4 | +0.2 ± 0.7 | -0.0 ± 3.0 | -0.5 ± 0.6 | -0.4 ± 1.4 | — | — | — | — |
+| adult | vicreg | tap2 | logdet_4 | 0.839 [2] | +0.0 ± 1.8 | +0.2 ± 0.8 | -0.0 ± 1.4 | -0.5 ± 2.1 | -0.4 ± 3.0 | — | — | — | — |
+| adult | vicreg | tap2 | random_4 | 0.844 [2] | +0.5 ± 3.9 | +0.7 ± 1.3 | +0.5 ± 3.5 | — | +0.1 ± 0.8 | — | — | — | — |
+| adult | vicreg | tap3 | residual_4 | 0.836 [2] | -0.3 ± 5.6 | -0.1 ± 1.8 | -0.3 ± 4.2 | -0.7 ± 1.5 | -0.5 ± 2.9 | — | — | — | — |
+| adult | vicreg | tap3 | logdet_4 | 0.837 [2] | -0.1 ± 3.3 | +0.0 ± 0.4 | -0.1 ± 2.0 | -0.5 ± 0.8 | -0.3 ± 0.6 | — | — | — | — |
+| adult | vicreg | tap3 | random_4 | 0.843 [2] | +0.4 ± 4.1 | +0.6 ± 0.4 | +0.4 ± 2.7 | — | +0.2 ± 1.4 | — | — | — | — |
+| adult | vicreg | tap4 | residual_4 | 0.835 [2] | -0.2 ± 8.7 | -0.2 ± 5.3 | -0.3 ± 8.2 | -0.7 ± 4.3 | -0.6 ± 4.5 | -0.3 ± 6.7 | -0.1 ± 5.9 | -0.4 ± 3.9 | -0.6 ± 6.6 |
+| adult | vicreg | tap4 | logdet_4 | 0.835 [2] | -0.2 ± 5.2 | -0.3 ± 1.8 | -0.3 ± 4.8 | -0.7 ± 0.8 | -0.6 ± 1.1 | -0.3 ± 3.2 | -0.1 ± 2.5 | -0.4 ± 0.4 | -0.6 ± 3.1 |
+| adult | vicreg | tap4 | random_4 | 0.842 [2] | +0.5 ± 4.4 | +0.4 ± 1.0 | +0.4 ± 3.9 | — | +0.1 ± 0.2 | +0.4 ± 2.4 | +0.6 ± 1.6 | +0.3 ± 0.4 | +0.1 ± 2.3 |
+| adult | vicreg | tap4 | residual_2 | 0.836 [2] | -0.1 ± 2.5 | -0.1 ± 0.9 | -0.1 ± 2.1 | -0.4 ± 1.8 | -0.5 ± 1.7 | -0.1 ± 0.5 | +0.0 ± 0.3 | -0.3 ± 2.3 | -0.4 ± 0.4 |
+| adult | vicreg | tap4 | logdet_2 | 0.835 [2] | -0.2 ± 2.8 | -0.2 ± 1.3 | -0.2 ± 2.5 | -0.5 ± 1.5 | -0.6 ± 1.3 | -0.2 ± 0.8 | -0.1 ± 0.1 | -0.4 ± 2.0 | -0.5 ± 0.7 |
+| adult | vime | tap1 | residual_4 | 0.844 [2] | -0.0 ± 0.4 | -0.2 ± 1.0 | +0.0 ± 0.4 | -0.2 ± 0.4 | -0.1 ± 2.8 | — | — | — | — |
+| adult | vime | tap1 | logdet_4 | 0.843 [2] | -0.1 ± 0.0 | -0.3 ± 0.6 | -0.0 ± 0.1 | -0.2 ± 0.0 | -0.2 ± 3.2 | — | — | — | — |
+| adult | vime | tap1 | random_4 | 0.846 [2] | +0.2 ± 0.0 | -0.0 ± 0.6 | +0.2 ± 0.1 | — | +0.0 ± 3.2 | — | — | — | — |
+| adult | vime | tap2 | residual_4 | 0.845 [2] | +0.1 ± 1.1 | -0.0 ± 5.6 | +0.0 ± 1.8 | +0.0 ± 0.4 | +0.2 ± 1.8 | — | — | — | — |
+| adult | vime | tap2 | logdet_4 | 0.844 [2] | +0.0 ± 2.1 | -0.2 ± 4.5 | -0.1 ± 2.8 | -0.1 ± 1.5 | +0.1 ± 0.8 | — | — | — | — |
+| adult | vime | tap2 | random_4 | 0.845 [2] | +0.1 ± 0.6 | -0.1 ± 6.0 | +0.0 ± 1.3 | — | +0.2 ± 2.3 | — | — | — | — |
+| adult | vime | tap3 | residual_4 | 0.843 [2] | +0.0 ± 1.4 | -0.2 ± 4.9 | +0.1 ± 1.6 | -0.1 ± 1.3 | +0.2 ± 1.9 | — | — | — | — |
+| adult | vime | tap3 | logdet_4 | 0.840 [2] | -0.2 ± 0.1 | -0.4 ± 6.5 | -0.2 ± 0.1 | -0.3 ± 0.3 | -0.1 ± 3.5 | — | — | — | — |
+| adult | vime | tap3 | random_4 | 0.844 [2] | +0.1 ± 0.1 | -0.1 ± 6.2 | +0.1 ± 0.4 | — | +0.3 ± 3.2 | — | — | — | — |
+| adult | vime | tap4 | residual_4 | 0.840 [2] | +0.2 ± 3.1 | -0.5 ± 0.8 | +0.1 ± 4.8 | +0.2 ± 2.1 | -0.1 ± 1.6 | -0.1 ± 0.3 | +0.4 ± 3.0 | +0.1 ± 2.0 | -0.4 ± 2.6 |
+| adult | vime | tap4 | logdet_4 | 0.836 [2] | -0.2 ± 0.2 | -0.8 ± 2.1 | -0.3 ± 1.9 | -0.2 ± 0.8 | -0.5 ± 1.3 | -0.5 ± 3.2 | -0.0 ± 0.1 | -0.3 ± 0.8 | -0.8 ± 0.3 |
+| adult | vime | tap4 | random_4 | 0.838 [2] | +0.0 ± 1.0 | -0.6 ± 1.3 | -0.1 ± 2.7 | — | -0.3 ± 0.6 | -0.3 ± 2.4 | +0.2 ± 0.8 | -0.0 ± 0.1 | -0.6 ± 0.5 |
+| adult | vime | tap4 | residual_2 | 0.838 [2] | +0.0 ± 0.1 | -0.3 ± 0.2 | -0.0 ± 1.6 | +0.0 ± 2.0 | -0.2 ± 1.5 | -0.2 ± 3.3 | +0.3 ± 0.1 | -0.0 ± 1.0 | -0.6 ± 0.4 |
+| adult | vime | tap4 | logdet_2 | 0.837 [2] | -0.1 ± 0.0 | -0.5 ± 0.3 | -0.2 ± 1.6 | -0.2 ± 2.0 | -0.4 ± 1.6 | -0.4 ± 3.4 | +0.1 ± 0.1 | -0.2 ± 1.1 | -0.7 ± 0.5 |
+| california-housing | vicreg | tap1 | residual_4 | 0.757 [2] | +1.5 ± 5.8 | -0.1 ± 0.4 | +1.2 ± 6.2 | +0.3 ± 0.9 | +5.0 ± 26.5 | — | — | — | — |
+| california-housing | vicreg | tap1 | logdet_4 | 0.760 [2] | +1.8 ± 7.5 | +0.1 ± 1.4 | +1.5 ± 7.9 | +0.5 ± 2.6 | +5.3 ± 28.3 | — | — | — | — |
+| california-housing | vicreg | tap1 | random_4 | 0.754 [2] | +1.2 ± 4.9 | -0.4 ± 1.3 | +0.9 ± 5.3 | — | +4.7 ± 25.7 | — | — | — | — |
+| california-housing | vicreg | tap2 | residual_4 | 0.758 [2] | +1.2 ± 1.6 | -0.1 ± 0.5 | +1.2 ± 1.7 | +0.1 ± 3.0 | +3.2 ± 15.6 | — | — | — | — |
+| california-housing | vicreg | tap2 | logdet_4 | 0.762 [2] | +1.5 ± 4.9 | +0.3 ± 3.8 | +1.5 ± 5.0 | +0.5 ± 6.3 | +3.6 ± 18.9 | — | — | — | — |
+| california-housing | vicreg | tap2 | random_4 | 0.757 [2] | +1.1 ± 1.3 | -0.2 ± 2.4 | +1.1 ± 1.3 | — | +3.1 ± 12.7 | — | — | — | — |
+| california-housing | vicreg | tap3 | residual_4 | 0.758 [2] | +1.9 ± 1.4 | +0.1 ± 0.0 | +2.0 ± 1.3 | +0.5 ± 3.5 | +1.7 ± 8.9 | — | — | — | — |
+| california-housing | vicreg | tap3 | logdet_4 | 0.755 [2] | +1.6 ± 5.4 | -0.2 ± 4.0 | +1.7 ± 5.3 | +0.3 ± 7.5 | +1.4 ± 12.9 | — | — | — | — |
+| california-housing | vicreg | tap3 | random_4 | 0.752 [2] | +1.4 ± 2.1 | -0.4 ± 3.5 | +1.4 ± 2.1 | — | +1.2 ± 5.4 | — | — | — | — |
+| california-housing | vicreg | tap4 | residual_4 | 0.747 [2] | +0.7 ± 0.9 | -0.9 ± 2.6 | +1.1 ± 1.8 | -0.2 ± 4.3 | +0.1 ± 3.6 | +1.0 ± 2.8 | +8.1 ± 8.7 | -0.3 ± 3.2 | -0.2 ± 3.1 |
+| california-housing | vicreg | tap4 | logdet_4 | 0.748 [2] | +0.8 ± 9.9 | -0.7 ± 11.6 | +1.3 ± 10.8 | -0.1 ± 13.3 | +0.3 ± 5.4 | +1.2 ± 11.8 | +8.2 ± 0.3 | -0.1 ± 12.2 | -0.1 ± 12.1 |
+| california-housing | vicreg | tap4 | random_4 | 0.749 [2] | +0.9 ± 3.4 | -0.6 ± 1.7 | +1.3 ± 2.5 | — | +0.3 ± 7.9 | +1.3 ± 1.5 | +8.3 ± 13.0 | -0.0 ± 1.1 | +0.0 ± 1.2 |
+| california-housing | vicreg | tap4 | residual_2 | 0.740 [2] | -0.0 ± 2.7 | -1.1 ± 2.5 | +0.2 ± 3.6 | -0.1 ± 2.9 | -0.6 ± 1.8 | +0.4 ± 4.6 | +7.4 ± 6.9 | -1.0 ± 5.0 | -0.9 ± 4.9 |
+| california-housing | vicreg | tap4 | logdet_2 | 0.745 [2] | +0.5 ± 2.9 | -0.5 ± 2.7 | +0.8 ± 3.7 | +0.4 ± 3.0 | -0.1 ± 1.7 | +0.9 ± 4.7 | +7.9 ± 6.8 | -0.4 ± 5.1 | -0.4 ± 5.0 |
+| california-housing | vime | tap1 | residual_4 | 0.763 [2] | +0.5 ± 0.8 | -0.7 ± 0.8 | +0.5 ± 0.7 | -0.3 ± 3.7 | +5.6 ± 27.2 | — | — | — | — |
+| california-housing | vime | tap1 | logdet_4 | 0.761 [2] | +0.3 ± 0.7 | -0.9 ± 0.6 | +0.3 ± 0.7 | -0.5 ± 2.2 | +5.4 ± 28.7 | — | — | — | — |
+| california-housing | vime | tap1 | random_4 | 0.766 [2] | +0.8 ± 2.9 | -0.5 ± 2.8 | +0.8 ± 3.0 | — | +5.9 ± 30.9 | — | — | — | — |
+| california-housing | vime | tap2 | residual_4 | 0.769 [2] | +0.6 ± 0.4 | -1.3 ± 3.7 | +0.8 ± 0.1 | -0.6 ± 2.6 | +4.3 ± 15.8 | — | — | — | — |
+| california-housing | vime | tap2 | logdet_4 | 0.768 [2] | +0.5 ± 1.2 | -1.4 ± 2.2 | +0.6 ± 1.4 | -0.7 ± 1.0 | +4.2 ± 17.4 | — | — | — | — |
+| california-housing | vime | tap2 | random_4 | 0.775 [2] | +1.1 ± 2.2 | -0.7 ± 1.2 | +1.3 ± 2.4 | — | +4.9 ± 18.4 | — | — | — | — |
+| california-housing | vime | tap3 | residual_4 | 0.767 [2] | +0.6 ± 0.6 | -1.6 ± 1.1 | +0.6 ± 1.4 | -1.1 ± 4.8 | +2.7 ± 7.4 | — | — | — | — |
+| california-housing | vime | tap3 | logdet_4 | 0.761 [2] | +0.0 ± 4.8 | -2.2 ± 3.2 | -0.1 ± 5.6 | -1.8 ± 0.6 | +2.0 ± 11.6 | — | — | — | — |
+| california-housing | vime | tap3 | random_4 | 0.779 [2] | +1.8 ± 5.4 | -0.4 ± 3.7 | +1.7 ± 6.2 | — | +3.8 ± 12.2 | — | — | — | — |
+| california-housing | vime | tap4 | residual_4 | 0.767 [2] | +0.2 ± 1.6 | -1.7 ± 1.7 | -0.0 ± 0.9 | -1.4 ± 7.8 | +2.2 ± 7.1 | -1.2 ± 5.1 | +10.1 ± 12.2 | +0.1 ± 0.9 | -0.6 ± 1.1 |
+| california-housing | vime | tap4 | logdet_4 | 0.755 [2] | -1.0 ± 3.3 | -2.9 ± 3.1 | -1.2 ± 4.0 | -2.6 ± 2.9 | +0.9 ± 2.2 | -2.4 ± 10.0 | +8.9 ± 7.3 | -1.1 ± 5.7 | -1.8 ± 3.7 |
+| california-housing | vime | tap4 | random_4 | 0.781 [2] | +1.7 ± 6.2 | -0.3 ± 6.1 | +1.4 ± 6.9 | — | +3.6 ± 0.7 | +0.2 ± 12.9 | +11.6 ± 4.4 | +1.6 ± 8.7 | +0.8 ± 6.7 |
+| california-housing | vime | tap4 | residual_2 | 0.765 [2] | +0.1 ± 1.2 | -1.4 ± 0.4 | -0.1 ± 0.5 | -1.1 ± 2.4 | +2.0 ± 6.7 | -1.4 ± 5.6 | +10.0 ± 11.8 | -0.0 ± 1.3 | -0.8 ± 0.7 |
+| california-housing | vime | tap4 | logdet_2 | 0.758 [2] | -0.7 ± 0.7 | -2.2 ± 1.4 | -0.9 ± 1.4 | -1.9 ± 0.6 | +1.2 ± 4.8 | -2.2 ± 7.4 | +9.2 ± 9.9 | -0.8 ± 3.2 | -1.6 ± 1.1 |
+| synthetic | vicreg | tap1 | residual_4 | 0.821 [2] | +2.8 ± 14.9 | -0.2 ± 3.7 | +3.0 ± 13.5 | -0.8 ± 30.1 | +0.4 ± 5.5 | — | — | — | — |
+| synthetic | vicreg | tap1 | logdet_4 | 0.832 [2] | +4.0 ± 0.8 | +1.0 ± 12.1 | +4.1 ± 2.3 | +0.4 ± 14.4 | +1.5 ± 10.2 | — | — | — | — |
+| synthetic | vicreg | tap1 | random_4 | 0.829 [2] | +3.6 ± 15.2 | +0.6 ± 26.4 | +3.8 ± 16.7 | — | +1.2 ± 24.6 | — | — | — | — |
+| synthetic | vicreg | tap2 | residual_4 | 0.820 [2] | +3.1 ± 11.0 | -0.3 ± 7.3 | +3.1 ± 10.9 | -0.3 ± 22.2 | +0.1 ± 4.0 | — | — | — | — |
+| synthetic | vicreg | tap2 | logdet_4 | 0.831 [2] | +4.2 ± 3.4 | +0.8 ± 7.2 | +4.2 ± 3.6 | +0.8 ± 7.7 | +1.2 ± 18.5 | — | — | — | — |
+| synthetic | vicreg | tap2 | random_4 | 0.823 [2] | +3.4 ± 11.2 | +0.0 ± 14.9 | +3.4 ± 11.3 | — | +0.4 ± 26.2 | — | — | — | — |
+| synthetic | vicreg | tap3 | residual_4 | 0.817 [2] | +2.7 ± 8.5 | -0.4 ± 3.5 | +2.6 ± 7.6 | -0.4 ± 18.4 | +0.2 ± 11.2 | — | — | — | — |
+| synthetic | vicreg | tap3 | logdet_4 | 0.832 [2] | +4.1 ± 1.5 | +1.1 ± 6.5 | +4.1 ± 2.4 | +1.1 ± 8.4 | +1.7 ± 21.2 | — | — | — | — |
+| synthetic | vicreg | tap3 | random_4 | 0.821 [2] | +3.0 ± 9.9 | -0.0 ± 14.9 | +3.0 ± 10.8 | — | +0.6 ± 29.6 | — | — | — | — |
+| synthetic | vicreg | tap4 | residual_4 | 0.816 [2] | +2.7 ± 7.8 | -0.5 ± 4.4 | +2.6 ± 8.6 | -0.3 ± 19.3 | +0.2 ± 8.1 | +0.2 ± 12.1 | +4.5 ± 7.6 | +2.6 ± 6.6 | +2.5 ± 7.5 |
+| synthetic | vicreg | tap4 | logdet_4 | 0.831 [2] | +4.2 ± 4.4 | +1.0 ± 7.7 | +4.1 ± 3.6 | +1.2 ± 7.1 | +1.7 ± 20.3 | +1.8 ± 0.1 | +6.0 ± 4.6 | +4.1 ± 5.6 | +4.0 ± 4.6 |
+| synthetic | vicreg | tap4 | random_4 | 0.819 [2] | +3.0 ± 11.5 | -0.2 ± 14.8 | +2.9 ± 10.7 | — | +0.5 ± 27.4 | +0.5 ± 7.2 | +4.8 ± 11.7 | +2.9 ± 12.7 | +2.8 ± 11.7 |
+| synthetic | vicreg | tap4 | residual_2 | 0.811 [2] | +2.2 ± 4.6 | -0.5 ± 8.4 | +2.1 ± 5.4 | -0.3 ± 14.8 | -0.3 ± 11.3 | -0.2 ± 8.9 | +4.0 ± 4.4 | +2.1 ± 3.4 | +2.0 ± 4.4 |
+| synthetic | vicreg | tap4 | logdet_2 | 0.823 [2] | +3.4 ± 5.9 | +0.7 ± 2.1 | +3.3 ± 5.0 | +0.9 ± 4.3 | +0.9 ± 21.8 | +1.0 ± 1.6 | +5.2 ± 6.1 | +3.3 ± 7.1 | +3.2 ± 6.1 |
+| synthetic | vime | tap1 | residual_4 | 0.840 [2] | +1.2 ± 6.9 | -1.6 ± 5.0 | +1.6 ± 4.9 | -0.9 ± 10.1 | +2.3 ± 5.1 | — | — | — | — |
+| synthetic | vime | tap1 | logdet_4 | 0.834 [2] | +0.6 ± 0.2 | -2.2 ± 1.7 | +1.0 ± 1.8 | -1.6 ± 3.5 | +1.7 ± 11.7 | — | — | — | — |
+| synthetic | vime | tap1 | random_4 | 0.850 [2] | +2.1 ± 3.3 | -0.6 ± 5.2 | +2.6 ± 5.3 | — | +3.3 ± 15.2 | — | — | — | — |
+| synthetic | vime | tap2 | residual_4 | 0.841 [2] | +1.3 ± 0.4 | -2.1 ± 2.3 | +1.4 ± 0.8 | -1.5 ± 0.9 | +2.1 ± 19.1 | — | — | — | — |
+| synthetic | vime | tap2 | logdet_4 | 0.840 [2] | +1.2 ± 0.5 | -2.3 ± 2.2 | +1.3 ± 0.9 | -1.6 ± 0.8 | +2.0 ± 19.2 | — | — | — | — |
+| synthetic | vime | tap2 | random_4 | 0.855 [2] | +2.8 ± 1.3 | -0.7 ± 1.4 | +2.9 ± 1.8 | — | +3.6 ± 20.1 | — | — | — | — |
+| synthetic | vime | tap3 | residual_4 | 0.840 [2] | +0.7 ± 1.7 | -1.8 ± 12.6 | +0.8 ± 0.4 | -1.8 ± 6.0 | +2.5 ± 13.6 | — | — | — | — |
+| synthetic | vime | tap3 | logdet_4 | 0.840 [2] | +0.7 ± 5.6 | -1.8 ± 8.7 | +0.8 ± 4.3 | -1.8 ± 2.1 | +2.5 ± 17.5 | — | — | — | — |
+| synthetic | vime | tap3 | random_4 | 0.858 [2] | +2.6 ± 7.7 | +0.0 ± 6.6 | +2.6 ± 6.4 | — | +4.3 ± 19.6 | — | — | — | — |
+| synthetic | vime | tap4 | residual_4 | 0.836 [2] | +0.3 ± 7.8 | -2.3 ± 7.0 | +0.5 ± 8.9 | -2.5 ± 2.3 | +2.2 ± 16.6 | -0.3 ± 5.5 | +6.5 ± 0.9 | +0.2 ± 7.1 | -0.9 ± 2.8 |
+| synthetic | vime | tap4 | logdet_4 | 0.837 [2] | +0.5 ± 7.1 | -2.2 ± 7.7 | +0.6 ± 8.1 | -2.4 ± 3.0 | +2.4 ± 15.8 | -0.1 ± 4.8 | +6.6 ± 0.1 | +0.4 ± 6.3 | -0.8 ± 2.0 |
+| synthetic | vime | tap4 | random_4 | 0.861 [2] | +2.8 ± 10.1 | +0.2 ± 4.7 | +3.0 ± 11.2 | — | +4.7 ± 18.9 | +2.2 ± 7.8 | +9.0 ± 3.2 | +2.8 ± 9.4 | +1.6 ± 5.1 |
+| synthetic | vime | tap4 | residual_2 | 0.833 [2] | +0.0 ± 7.9 | -2.2 ± 9.2 | +0.1 ± 7.8 | -1.8 ± 4.0 | +1.9 ± 16.7 | -0.6 ± 5.6 | +6.1 ± 1.0 | -0.1 ± 7.2 | -1.3 ± 2.9 |
+| synthetic | vime | tap4 | logdet_2 | 0.837 [2] | +0.5 ± 4.8 | -1.7 ± 12.4 | +0.6 ± 4.6 | -1.3 ± 7.2 | +2.3 ± 13.5 | -0.2 ± 2.4 | +6.6 ± 2.2 | +0.4 ± 4.0 | -0.8 ± 0.3 |
 
 ### l64 labels: bank minus control, points, mean ± 95 % t-interval over seeds (n seeds in brackets)
 
 | table | anchor | tap | bank | score | − anchor | − independent (same size) | − duplicate | − random walk (same size) | − random encoder | − wide | − raw | − raw+anchor | − anchor all taps |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| adult | vicreg | tap1 | residual_4 | 0.790 [1] | +0.2 ± nan | -0.3 ± nan | +0.3 ± nan | +0.1 ± nan | -0.8 ± nan | — | — | — | — |
-| adult | vicreg | tap1 | logdet_4 | 0.790 [1] | +0.3 ± nan | -0.3 ± nan | +0.3 ± nan | +0.1 ± nan | -0.8 ± nan | — | — | — | — |
-| adult | vicreg | tap1 | random_4 | 0.789 [1] | +0.1 ± nan | -0.5 ± nan | +0.2 ± nan | — | -0.9 ± nan | — | — | — | — |
-| adult | vicreg | tap2 | residual_4 | 0.784 [1] | -0.4 ± nan | -0.1 ± nan | -0.4 ± nan | -0.5 ± nan | -1.1 ± nan | — | — | — | — |
-| adult | vicreg | tap2 | logdet_4 | 0.784 [1] | -0.4 ± nan | -0.1 ± nan | -0.4 ± nan | -0.5 ± nan | -1.1 ± nan | — | — | — | — |
-| adult | vicreg | tap2 | random_4 | 0.789 [1] | +0.1 ± nan | +0.4 ± nan | +0.1 ± nan | — | -0.6 ± nan | — | — | — | — |
-| adult | vicreg | tap3 | residual_4 | 0.789 [1] | -0.3 ± nan | +0.5 ± nan | -0.3 ± nan | -0.1 ± nan | -0.3 ± nan | — | — | — | — |
-| adult | vicreg | tap3 | logdet_4 | 0.785 [1] | -0.7 ± nan | +0.2 ± nan | -0.7 ± nan | -0.4 ± nan | -0.7 ± nan | — | — | — | — |
-| adult | vicreg | tap3 | random_4 | 0.790 [1] | -0.2 ± nan | +0.6 ± nan | -0.2 ± nan | — | -0.3 ± nan | — | — | — | — |
-| adult | vicreg | tap4 | residual_4 | 0.784 [1] | -0.6 ± nan | -0.1 ± nan | -0.6 ± nan | -0.7 ± nan | -1.0 ± nan | -1.3 ± nan | -0.8 ± nan | -0.9 ± nan | -0.5 ± nan |
-| adult | vicreg | tap4 | logdet_4 | 0.783 [1] | -0.6 ± nan | -0.1 ± nan | -0.6 ± nan | -0.8 ± nan | -1.0 ± nan | -1.4 ± nan | -0.8 ± nan | -1.0 ± nan | -0.6 ± nan |
-| adult | vicreg | tap4 | random_4 | 0.791 [1] | +0.1 ± nan | +0.6 ± nan | +0.1 ± nan | — | -0.3 ± nan | -0.6 ± nan | -0.1 ± nan | -0.2 ± nan | +0.2 ± nan |
-| adult | vicreg | tap4 | residual_2 | 0.787 [1] | -0.3 ± nan | +0.2 ± nan | -0.3 ± nan | -0.5 ± nan | -0.7 ± nan | -1.0 ± nan | -0.5 ± nan | -0.6 ± nan | -0.2 ± nan |
-| adult | vicreg | tap4 | logdet_2 | 0.786 [1] | -0.4 ± nan | +0.1 ± nan | -0.4 ± nan | -0.6 ± nan | -0.8 ± nan | -1.1 ± nan | -0.6 ± nan | -0.8 ± nan | -0.3 ± nan |
-| california-housing | vicreg | tap1 | residual_4 | 0.608 [1] | +2.5 ± nan | +0.4 ± nan | +1.2 ± nan | +0.5 ± nan | -0.8 ± nan | — | — | — | — |
-| california-housing | vicreg | tap1 | logdet_4 | 0.615 [1] | +3.2 ± nan | +1.1 ± nan | +1.9 ± nan | +1.2 ± nan | -0.1 ± nan | — | — | — | — |
-| california-housing | vicreg | tap1 | random_4 | 0.603 [1] | +2.1 ± nan | -0.1 ± nan | +0.7 ± nan | — | -1.3 ± nan | — | — | — | — |
-| california-housing | vicreg | tap2 | residual_4 | 0.598 [1] | +1.9 ± nan | -0.2 ± nan | +2.0 ± nan | +0.2 ± nan | +0.7 ± nan | — | — | — | — |
-| california-housing | vicreg | tap2 | logdet_4 | 0.582 [1] | +0.3 ± nan | -1.8 ± nan | +0.3 ± nan | -1.5 ± nan | -0.9 ± nan | — | — | — | — |
-| california-housing | vicreg | tap2 | random_4 | 0.597 [1] | +1.7 ± nan | -0.4 ± nan | +1.8 ± nan | — | +0.5 ± nan | — | — | — | — |
-| california-housing | vicreg | tap3 | residual_4 | 0.564 [1] | -0.1 ± nan | -3.9 ± nan | -0.9 ± nan | -1.8 ± nan | -4.6 ± nan | — | — | — | — |
-| california-housing | vicreg | tap3 | logdet_4 | 0.531 [1] | -3.4 ± nan | -7.2 ± nan | -4.2 ± nan | -5.1 ± nan | -7.9 ± nan | — | — | — | — |
-| california-housing | vicreg | tap3 | random_4 | 0.582 [1] | +1.7 ± nan | -2.1 ± nan | +0.9 ± nan | — | -2.7 ± nan | — | — | — | — |
-| california-housing | vicreg | tap4 | residual_4 | 0.514 [1] | -4.4 ± nan | -6.4 ± nan | -5.1 ± nan | -6.4 ± nan | -8.9 ± nan | +0.2 ± nan | -7.2 ± nan | -9.8 ± nan | -6.8 ± nan |
-| california-housing | vicreg | tap4 | logdet_4 | 0.563 [1] | +0.5 ± nan | -1.5 ± nan | -0.2 ± nan | -1.5 ± nan | -4.0 ± nan | +5.1 ± nan | -2.3 ± nan | -4.9 ± nan | -1.9 ± nan |
-| california-housing | vicreg | tap4 | random_4 | 0.578 [1] | +2.1 ± nan | +0.1 ± nan | +1.4 ± nan | — | -2.5 ± nan | +6.7 ± nan | -0.7 ± nan | -3.4 ± nan | -0.3 ± nan |
-| california-housing | vicreg | tap4 | residual_2 | 0.504 [1] | -5.3 ± nan | -6.4 ± nan | -4.1 ± nan | -5.5 ± nan | -9.9 ± nan | -0.7 ± nan | -8.1 ± nan | -10.8 ± nan | -7.7 ± nan |
-| california-housing | vicreg | tap4 | logdet_2 | 0.553 [1] | -0.5 ± nan | -1.5 ± nan | +0.8 ± nan | -0.7 ± nan | -5.0 ± nan | +4.1 ± nan | -3.3 ± nan | -5.9 ± nan | -2.9 ± nan |
-| synthetic | vicreg | tap1 | residual_4 | 0.701 [1] | +1.9 ± nan | +0.1 ± nan | +1.9 ± nan | -0.5 ± nan | +1.3 ± nan | — | — | — | — |
-| synthetic | vicreg | tap1 | logdet_4 | 0.700 [1] | +1.8 ± nan | +0.0 ± nan | +1.8 ± nan | -0.6 ± nan | +1.3 ± nan | — | — | — | — |
-| synthetic | vicreg | tap1 | random_4 | 0.706 [1] | +2.4 ± nan | +0.6 ± nan | +2.4 ± nan | — | +1.9 ± nan | — | — | — | — |
-| synthetic | vicreg | tap2 | residual_4 | 0.681 [1] | -1.2 ± nan | -2.6 ± nan | -1.2 ± nan | -2.5 ± nan | -1.1 ± nan | — | — | — | — |
-| synthetic | vicreg | tap2 | logdet_4 | 0.707 [1] | +1.4 ± nan | +0.1 ± nan | +1.4 ± nan | +0.2 ± nan | +1.5 ± nan | — | — | — | — |
-| synthetic | vicreg | tap2 | random_4 | 0.706 [1] | +1.2 ± nan | -0.1 ± nan | +1.2 ± nan | — | +1.3 ± nan | — | — | — | — |
-| synthetic | vicreg | tap3 | residual_4 | 0.689 [1] | +0.3 ± nan | -1.9 ± nan | +0.4 ± nan | -1.6 ± nan | -0.3 ± nan | — | — | — | — |
-| synthetic | vicreg | tap3 | logdet_4 | 0.706 [1] | +2.1 ± nan | -0.1 ± nan | +2.2 ± nan | +0.2 ± nan | +1.5 ± nan | — | — | — | — |
-| synthetic | vicreg | tap3 | random_4 | 0.704 [1] | +1.9 ± nan | -0.3 ± nan | +1.9 ± nan | — | +1.2 ± nan | — | — | — | — |
-| synthetic | vicreg | tap4 | residual_4 | 0.685 [1] | -0.1 ± nan | -2.3 ± nan | -0.1 ± nan | -2.3 ± nan | -1.1 ± nan | +2.4 ± nan | +0.5 ± nan | -1.2 ± nan | -1.4 ± nan |
-| synthetic | vicreg | tap4 | logdet_4 | 0.709 [1] | +2.3 ± nan | +0.1 ± nan | +2.4 ± nan | +0.1 ± nan | +1.3 ± nan | +4.8 ± nan | +2.9 ± nan | +1.2 ± nan | +1.1 ± nan |
-| synthetic | vicreg | tap4 | random_4 | 0.708 [1] | +2.2 ± nan | -0.0 ± nan | +2.2 ± nan | — | +1.2 ± nan | +4.6 ± nan | +2.8 ± nan | +1.1 ± nan | +0.9 ± nan |
-| synthetic | vicreg | tap4 | residual_2 | 0.689 [1] | +0.3 ± nan | -1.0 ± nan | +0.3 ± nan | -1.8 ± nan | -0.7 ± nan | +2.7 ± nan | +0.9 ± nan | -0.8 ± nan | -1.0 ± nan |
-| synthetic | vicreg | tap4 | logdet_2 | 0.703 [1] | +1.8 ± nan | +0.4 ± nan | +1.8 ± nan | -0.3 ± nan | +0.7 ± nan | +4.2 ± nan | +2.3 ± nan | +0.6 ± nan | +0.5 ± nan |
-| synthetic | vime | tap1 | residual_4 | 0.704 [1] | -0.3 ± nan | +0.1 ± nan | -0.3 ± nan | -0.7 ± nan | +1.6 ± nan | — | — | — | — |
-| synthetic | vime | tap1 | logdet_4 | 0.701 [1] | -0.5 ± nan | -0.1 ± nan | -0.5 ± nan | -0.9 ± nan | +1.4 ± nan | — | — | — | — |
-| synthetic | vime | tap1 | random_4 | 0.710 [1] | +0.4 ± nan | +0.8 ± nan | +0.4 ± nan | — | +2.3 ± nan | — | — | — | — |
-| synthetic | vime | tap2 | residual_4 | 0.697 [1] | -0.0 ± nan | -0.9 ± nan | -0.0 ± nan | -1.1 ± nan | +0.4 ± nan | — | — | — | — |
-| synthetic | vime | tap2 | logdet_4 | 0.699 [1] | +0.2 ± nan | -0.7 ± nan | +0.2 ± nan | -0.9 ± nan | +0.6 ± nan | — | — | — | — |
-| synthetic | vime | tap2 | random_4 | 0.707 [1] | +1.0 ± nan | +0.2 ± nan | +1.0 ± nan | — | +1.5 ± nan | — | — | — | — |
-| synthetic | vime | tap3 | residual_4 | 0.698 [1] | +0.0 ± nan | -1.0 ± nan | +0.0 ± nan | -0.8 ± nan | +0.6 ± nan | — | — | — | — |
-| synthetic | vime | tap3 | logdet_4 | 0.693 [1] | -0.5 ± nan | -1.5 ± nan | -0.5 ± nan | -1.3 ± nan | +0.1 ± nan | — | — | — | — |
-| synthetic | vime | tap3 | random_4 | 0.706 [1] | +0.8 ± nan | -0.2 ± nan | +0.8 ± nan | — | +1.4 ± nan | — | — | — | — |
-| synthetic | vime | tap4 | residual_4 | 0.690 [1] | -1.2 ± nan | -1.9 ± nan | -1.2 ± nan | -2.1 ± nan | -0.6 ± nan | -1.3 ± nan | +1.0 ± nan | -1.2 ± nan | -0.8 ± nan |
-| synthetic | vime | tap4 | logdet_4 | 0.695 [1] | -0.7 ± nan | -1.4 ± nan | -0.7 ± nan | -1.6 ± nan | -0.1 ± nan | -0.7 ± nan | +1.5 ± nan | -0.7 ± nan | -0.3 ± nan |
-| synthetic | vime | tap4 | random_4 | 0.711 [1] | +0.9 ± nan | +0.2 ± nan | +0.9 ± nan | — | +1.5 ± nan | +0.8 ± nan | +3.1 ± nan | +0.9 ± nan | +1.3 ± nan |
-| synthetic | vime | tap4 | residual_2 | 0.686 [1] | -1.5 ± nan | -1.8 ± nan | -1.5 ± nan | -2.1 ± nan | -0.9 ± nan | -1.6 ± nan | +0.6 ± nan | -1.6 ± nan | -1.1 ± nan |
-| synthetic | vime | tap4 | logdet_2 | 0.700 [1] | -0.1 ± nan | -0.4 ± nan | -0.1 ± nan | -0.7 ± nan | +0.5 ± nan | -0.2 ± nan | +2.0 ± nan | -0.2 ± nan | +0.3 ± nan |
+| adult | vicreg | tap1 | residual_4 | 0.795 [2] | +0.2 ± 0.7 | -0.1 ± 2.6 | +0.2 ± 0.9 | +0.0 ± 1.0 | +0.1 ± 10.9 | — | — | — | — |
+| adult | vicreg | tap1 | logdet_4 | 0.797 [2] | +0.4 ± 1.8 | +0.1 ± 5.1 | +0.4 ± 1.6 | +0.2 ± 1.5 | +0.3 ± 13.3 | — | — | — | — |
+| adult | vicreg | tap1 | random_4 | 0.794 [2] | +0.1 ± 0.3 | -0.2 ± 3.6 | +0.2 ± 0.1 | — | +0.0 ± 11.8 | — | — | — | — |
+| adult | vicreg | tap2 | residual_4 | 0.790 [2] | -0.2 ± 2.7 | +0.1 ± 3.1 | -0.2 ± 2.7 | -0.3 ± 2.8 | -0.4 ± 9.5 | — | — | — | — |
+| adult | vicreg | tap2 | logdet_4 | 0.791 [2] | -0.0 ± 4.2 | +0.3 ± 4.6 | -0.0 ± 4.2 | -0.2 ± 4.3 | -0.3 ± 11.0 | — | — | — | — |
+| adult | vicreg | tap2 | random_4 | 0.793 [2] | +0.1 ± 0.1 | +0.4 ± 0.3 | +0.1 ± 0.1 | — | -0.1 ± 6.7 | — | — | — | — |
+| adult | vicreg | tap3 | residual_4 | 0.790 [2] | -0.3 ± 0.6 | +0.3 ± 3.0 | -0.3 ± 0.4 | -0.2 ± 1.2 | -0.1 ± 3.0 | — | — | — | — |
+| adult | vicreg | tap3 | logdet_4 | 0.790 [2] | -0.4 ± 3.8 | +0.3 ± 1.4 | -0.4 ± 3.9 | -0.2 ± 3.2 | -0.1 ± 7.4 | — | — | — | — |
+| adult | vicreg | tap3 | random_4 | 0.792 [2] | -0.2 ± 0.6 | +0.5 ± 1.8 | -0.2 ± 0.8 | — | +0.1 ± 4.2 | — | — | — | — |
+| adult | vicreg | tap4 | residual_4 | 0.787 [2] | -0.4 ± 2.8 | +0.0 ± 0.9 | -0.3 ± 3.0 | -0.5 ± 3.0 | -0.6 ± 4.4 | -0.4 ± 11.4 | -0.5 ± 3.1 | -0.6 ± 3.7 | -0.5 ± 0.0 |
+| adult | vicreg | tap4 | logdet_4 | 0.787 [2] | -0.3 ± 3.9 | +0.0 ± 2.0 | -0.3 ± 4.0 | -0.4 ± 4.1 | -0.6 ± 5.5 | -0.4 ± 12.5 | -0.5 ± 4.2 | -0.6 ± 4.8 | -0.5 ± 1.1 |
+| adult | vicreg | tap4 | random_4 | 0.792 [2] | +0.1 ± 0.2 | +0.5 ± 2.1 | +0.1 ± 0.1 | — | -0.2 ± 1.4 | +0.0 ± 8.4 | -0.1 ± 0.1 | -0.2 ± 0.7 | -0.0 ± 3.0 |
+| adult | vicreg | tap4 | residual_2 | 0.787 [2] | -0.3 ± 0.6 | +0.0 ± 2.7 | -0.3 ± 0.6 | -0.3 ± 2.5 | -0.6 ± 1.1 | -0.4 ± 8.0 | -0.5 ± 0.3 | -0.6 ± 0.4 | -0.5 ± 3.4 |
+| adult | vicreg | tap4 | logdet_2 | 0.789 [2] | -0.2 ± 2.3 | +0.1 ± 0.1 | -0.2 ± 2.3 | -0.2 ± 5.4 | -0.5 ± 3.9 | -0.3 ± 10.9 | -0.4 ± 2.6 | -0.5 ± 3.2 | -0.4 ± 0.5 |
+| adult | vime | tap1 | residual_4 | 0.799 [2] | +0.0 ± 2.2 | -0.2 ± 1.3 | +0.0 ± 2.2 | +0.2 ± 1.6 | +0.5 ± 5.8 | — | — | — | — |
+| adult | vime | tap1 | logdet_4 | 0.798 [2] | -0.0 ± 0.8 | -0.2 ± 2.7 | -0.0 ± 0.8 | +0.1 ± 0.1 | +0.4 ± 7.2 | — | — | — | — |
+| adult | vime | tap1 | random_4 | 0.797 [2] | -0.2 ± 0.6 | -0.4 ± 2.9 | -0.2 ± 0.6 | — | +0.3 ± 7.3 | — | — | — | — |
+| adult | vime | tap2 | residual_4 | 0.793 [2] | +0.1 ± 2.2 | -0.3 ± 7.8 | +0.1 ± 2.0 | +0.1 ± 1.5 | -0.1 ± 7.5 | — | — | — | — |
+| adult | vime | tap2 | logdet_4 | 0.790 [2] | -0.2 ± 4.8 | -0.6 ± 0.8 | -0.2 ± 5.0 | -0.2 ± 5.5 | -0.4 ± 0.5 | — | — | — | — |
+| adult | vime | tap2 | random_4 | 0.791 [2] | -0.0 ± 0.7 | -0.5 ± 6.3 | -0.0 ± 0.5 | — | -0.2 ± 6.0 | — | — | — | — |
+| adult | vime | tap3 | residual_4 | 0.787 [2] | +0.1 ± 3.0 | -0.4 ± 1.3 | -0.0 ± 0.6 | +0.0 ± 2.3 | -0.4 ± 7.4 | — | — | — | — |
+| adult | vime | tap3 | logdet_4 | 0.786 [2] | +0.1 ± 1.0 | -0.5 ± 2.7 | -0.1 ± 3.4 | -0.0 ± 1.8 | -0.5 ± 3.4 | — | — | — | — |
+| adult | vime | tap3 | random_4 | 0.787 [2] | +0.1 ± 0.8 | -0.4 ± 0.9 | -0.0 ± 1.6 | — | -0.4 ± 5.1 | — | — | — | — |
+| adult | vime | tap4 | residual_4 | 0.780 [2] | -0.8 ± 4.0 | -0.9 ± 4.7 | -0.8 ± 4.0 | -0.8 ± 5.1 | -1.4 ± 2.3 | -0.5 ± 3.5 | -1.3 ± 0.9 | -0.9 ± 5.8 | -1.2 ± 2.7 |
+| adult | vime | tap4 | logdet_4 | 0.779 [2] | -0.9 ± 6.5 | -1.0 ± 7.1 | -0.9 ± 6.5 | -0.9 ± 7.6 | -1.5 ± 0.2 | -0.6 ± 5.9 | -1.4 ± 1.6 | -1.0 ± 8.2 | -1.3 ± 5.2 |
+| adult | vime | tap4 | random_4 | 0.788 [2] | +0.0 ± 1.1 | -0.1 ± 0.5 | +0.0 ± 1.1 | — | -0.5 ± 7.4 | +0.3 ± 1.7 | -0.5 ± 6.1 | -0.1 ± 0.6 | -0.4 ± 2.4 |
+| adult | vime | tap4 | residual_2 | 0.782 [2] | -0.5 ± 4.2 | -0.5 ± 6.3 | -0.5 ± 4.2 | -0.5 ± 4.8 | -1.1 ± 2.0 | -0.2 ± 3.7 | -1.0 ± 0.7 | -0.7 ± 6.0 | -1.0 ± 3.0 |
+| adult | vime | tap4 | logdet_2 | 0.779 [2] | -0.9 ± 3.9 | -0.9 ± 6.0 | -0.9 ± 3.9 | -0.9 ± 4.4 | -1.5 ± 2.4 | -0.6 ± 3.3 | -1.4 ± 1.1 | -1.0 ± 5.6 | -1.3 ± 2.6 |
+| california-housing | vicreg | tap1 | residual_4 | 0.607 [2] | +4.6 ± 25.6 | +1.4 ± 12.3 | +3.2 ± 25.0 | +1.2 ± 9.2 | -1.0 ± 1.8 | — | — | — | — |
+| california-housing | vicreg | tap1 | logdet_4 | 0.614 [2] | +5.2 ± 25.1 | +2.0 ± 11.9 | +3.8 ± 24.5 | +1.9 ± 8.8 | -0.3 ± 2.3 | — | — | — | — |
+| california-housing | vicreg | tap1 | random_4 | 0.595 [2] | +3.3 ± 16.3 | +0.1 ± 3.1 | +1.9 ± 15.7 | — | -2.2 ± 11.1 | — | — | — | — |
+| california-housing | vicreg | tap2 | residual_4 | 0.609 [2] | +4.5 ± 33.3 | +0.6 ± 9.5 | +2.7 ± 9.4 | +1.8 ± 20.5 | +0.1 ± 7.9 | — | — | — | — |
+| california-housing | vicreg | tap2 | logdet_4 | 0.582 [2] | +1.8 ± 20.0 | -2.1 ± 3.8 | +0.0 ± 3.9 | -0.9 ± 7.2 | -2.6 ± 21.2 | — | — | — | — |
+| california-housing | vicreg | tap2 | random_4 | 0.591 [2] | +2.8 ± 12.8 | -1.2 ± 11.0 | +0.9 ± 11.1 | — | -1.7 ± 28.3 | — | — | — | — |
+| california-housing | vicreg | tap3 | residual_4 | 0.569 [2] | -0.2 ± 0.6 | -2.9 ± 12.8 | +0.0 ± 12.0 | -1.2 ± 8.5 | -4.5 ± 0.5 | — | — | — | — |
+| california-housing | vicreg | tap3 | logdet_4 | 0.563 [2] | -0.8 ± 33.7 | -3.5 ± 47.1 | -0.5 ± 46.3 | -1.8 ± 42.8 | -5.1 ± 34.8 | — | — | — | — |
+| california-housing | vicreg | tap3 | random_4 | 0.581 [2] | +1.0 ± 9.0 | -1.8 ± 4.3 | +1.2 ± 3.5 | — | -3.4 ± 8.0 | — | — | — | — |
+| california-housing | vicreg | tap4 | residual_4 | 0.516 [2] | -3.3 ± 14.2 | -6.0 ± 4.4 | -3.7 ± 17.0 | -5.9 ± 7.4 | -9.3 ± 4.4 | +0.7 ± 5.9 | -7.5 ± 4.8 | -9.2 ± 8.1 | -6.9 ± 1.5 |
+| california-housing | vicreg | tap4 | logdet_4 | 0.560 [2] | +1.2 ± 8.1 | -1.6 ± 1.7 | +0.7 ± 10.9 | -1.4 ± 1.3 | -4.8 ± 10.5 | +5.1 ± 0.2 | -3.1 ± 10.9 | -4.8 ± 2.0 | -2.5 ± 7.6 |
+| california-housing | vicreg | tap4 | random_4 | 0.575 [2] | +2.6 ± 6.8 | -0.2 ± 3.0 | +2.1 ± 9.6 | — | -3.4 ± 11.8 | +6.5 ± 1.6 | -1.7 ± 12.3 | -3.3 ± 0.6 | -1.0 ± 9.0 |
+| california-housing | vicreg | tap4 | residual_2 | 0.518 [2] | -3.1 ± 28.5 | -4.7 ± 21.0 | -2.0 ± 26.4 | -1.5 ± 51.7 | -9.1 ± 9.9 | +0.9 ± 20.2 | -7.4 ± 9.5 | -9.0 ± 22.4 | -6.7 ± 12.7 |
+| california-housing | vicreg | tap4 | logdet_2 | 0.562 [2] | +1.4 ± 23.3 | -0.3 ± 15.7 | +2.5 ± 21.2 | +3.0 ± 46.5 | -4.6 ± 4.7 | +5.3 ± 14.9 | -2.9 ± 4.2 | -4.6 ± 17.1 | -2.3 ± 7.5 |
+| california-housing | vime | tap1 | residual_4 | 0.636 [2] | +1.1 ± 10.8 | -0.9 ± 6.5 | +1.2 ± 7.1 | -0.8 ± 4.4 | +1.9 ± 4.6 | — | — | — | — |
+| california-housing | vime | tap1 | logdet_4 | 0.616 [2] | -0.9 ± 28.8 | -2.9 ± 24.6 | -0.8 ± 25.2 | -2.8 ± 13.6 | -0.1 ± 13.5 | — | — | — | — |
+| california-housing | vime | tap1 | random_4 | 0.644 [2] | +2.0 ± 15.2 | -0.0 ± 11.0 | +2.1 ± 11.5 | — | +2.7 ± 0.2 | — | — | — | — |
+| california-housing | vime | tap2 | residual_4 | 0.635 [2] | +0.3 ± 13.4 | -2.4 ± 5.7 | -0.8 ± 5.7 | -1.9 ± 6.1 | +2.8 ± 7.5 | — | — | — | — |
+| california-housing | vime | tap2 | logdet_4 | 0.623 [2] | -0.9 ± 15.7 | -3.6 ± 3.4 | -2.0 ± 8.0 | -3.1 ± 8.4 | +1.6 ± 5.2 | — | — | — | — |
+| california-housing | vime | tap2 | random_4 | 0.654 [2] | +2.2 ± 7.4 | -0.5 ± 11.7 | +1.1 ± 0.3 | — | +4.7 ± 13.6 | — | — | — | — |
+| california-housing | vime | tap3 | residual_4 | 0.632 [2] | -0.3 ± 1.9 | -4.3 ± 2.0 | -0.2 ± 7.0 | -2.0 ± 11.8 | +1.7 ± 0.8 | — | — | — | — |
+| california-housing | vime | tap3 | logdet_4 | 0.617 [2] | -1.8 ± 7.3 | -5.7 ± 7.4 | -1.7 ± 12.4 | -3.5 ± 17.2 | +0.2 ± 4.6 | — | — | — | — |
+| california-housing | vime | tap3 | random_4 | 0.652 [2] | +1.7 ± 9.9 | -2.2 ± 9.8 | +1.8 ± 4.8 | — | +3.8 ± 12.6 | — | — | — | — |
+| california-housing | vime | tap4 | residual_4 | 0.613 [2] | -1.9 ± 12.9 | -5.8 ± 20.0 | -2.3 ± 3.9 | -3.9 ± 29.3 | +0.4 ± 19.9 | -2.2 ± 46.6 | +2.1 ± 20.4 | -4.4 ± 12.8 | -3.1 ± 18.0 |
+| california-housing | vime | tap4 | logdet_4 | 0.593 [2] | -3.9 ± 2.7 | -7.8 ± 9.7 | -4.3 ± 6.3 | -5.9 ± 19.1 | -1.6 ± 9.6 | -4.2 ± 36.4 | +0.1 ± 10.1 | -6.4 ± 2.6 | -5.1 ± 7.7 |
+| california-housing | vime | tap4 | random_4 | 0.652 [2] | +2.0 ± 16.4 | -1.9 ± 9.4 | +1.7 ± 25.4 | — | +4.3 ± 9.4 | +1.7 ± 17.3 | +6.1 ± 9.0 | -0.5 ± 16.5 | +0.8 ± 11.3 |
+| california-housing | vime | tap4 | residual_2 | 0.629 [2] | -0.3 ± 5.4 | -3.9 ± 14.0 | -2.6 ± 12.5 | -1.8 ± 16.4 | +2.0 ± 12.4 | -0.7 ± 39.1 | +3.7 ± 12.8 | -2.8 ± 5.3 | -1.6 ± 10.5 |
+| california-housing | vime | tap4 | logdet_2 | 0.605 [2] | -2.7 ± 0.8 | -6.3 ± 7.8 | -5.0 ± 6.3 | -4.2 ± 10.2 | -0.4 ± 6.2 | -3.0 ± 32.9 | +1.3 ± 6.6 | -5.2 ± 0.9 | -4.0 ± 4.3 |
+| synthetic | vicreg | tap1 | residual_4 | 0.696 [2] | +1.0 ± 11.1 | +0.1 ± 0.8 | +1.0 ± 11.1 | -0.2 ± 3.5 | +1.1 ± 2.8 | — | — | — | — |
+| synthetic | vicreg | tap1 | logdet_4 | 0.697 [2] | +1.1 ± 8.9 | +0.2 ± 3.1 | +1.1 ± 8.9 | -0.1 ± 5.7 | +1.2 ± 0.5 | — | — | — | — |
+| synthetic | vicreg | tap1 | random_4 | 0.698 [2] | +1.2 ± 14.6 | +0.4 ± 2.6 | +1.2 ± 14.6 | — | +1.4 ± 6.3 | — | — | — | — |
+| synthetic | vicreg | tap2 | residual_4 | 0.681 [2] | -0.0 ± 15.6 | -1.5 ± 13.1 | -0.0 ± 15.7 | -1.4 ± 13.3 | -0.6 ± 6.1 | — | — | — | — |
+| synthetic | vicreg | tap2 | logdet_4 | 0.698 [2] | +1.7 ± 4.0 | +0.2 ± 1.6 | +1.7 ± 4.1 | +0.3 ± 1.8 | +1.1 ± 5.4 | — | — | — | — |
+| synthetic | vicreg | tap2 | random_4 | 0.695 [2] | +1.4 ± 2.2 | -0.1 ± 0.2 | +1.4 ± 2.3 | — | +0.8 ± 7.2 | — | — | — | — |
+| synthetic | vicreg | tap3 | residual_4 | 0.685 [2] | +0.2 ± 1.9 | -1.2 ± 8.4 | +0.2 ± 2.1 | -1.1 ± 5.3 | +0.1 ± 5.6 | — | — | — | — |
+| synthetic | vicreg | tap3 | logdet_4 | 0.699 [2] | +1.5 ± 8.0 | +0.1 ± 2.3 | +1.5 ± 8.2 | +0.2 ± 0.7 | +1.4 ± 0.4 | — | — | — | — |
+| synthetic | vicreg | tap3 | random_4 | 0.697 [2] | +1.3 ± 7.2 | -0.1 ± 3.1 | +1.3 ± 7.4 | — | +1.2 ± 0.3 | — | — | — | — |
+| synthetic | vicreg | tap4 | residual_4 | 0.683 [2] | -0.0 ± 0.3 | -1.6 ± 9.4 | -0.0 ± 0.1 | -1.4 ± 10.8 | -0.4 ± 8.4 | +2.4 ± 0.7 | +0.0 ± 6.0 | -0.8 ± 5.1 | -0.9 ± 5.6 |
+| synthetic | vicreg | tap4 | logdet_4 | 0.701 [2] | +1.8 ± 7.2 | +0.3 ± 1.9 | +1.8 ± 7.4 | +0.4 ± 3.3 | +1.4 ± 0.8 | +4.2 ± 6.8 | +1.8 ± 13.6 | +1.0 ± 2.4 | +0.9 ± 1.9 |
+| synthetic | vicreg | tap4 | random_4 | 0.697 [2] | +1.4 ± 10.5 | -0.1 ± 1.4 | +1.4 ± 10.7 | — | +1.0 ± 2.4 | +3.8 ± 10.1 | +1.4 ± 16.8 | +0.6 ± 5.7 | +0.5 ± 5.2 |
+| synthetic | vicreg | tap4 | residual_2 | 0.684 [2] | +0.0 ± 3.5 | -1.0 ± 0.4 | +0.0 ± 3.7 | -1.2 ± 7.7 | -0.4 ± 4.6 | +2.5 ± 3.1 | +0.1 ± 9.8 | -0.7 ± 1.3 | -0.9 ± 1.8 |
+| synthetic | vicreg | tap4 | logdet_2 | 0.697 [2] | +1.4 ± 4.7 | +0.4 ± 0.7 | +1.4 ± 4.9 | +0.2 ± 6.6 | +1.0 ± 3.4 | +3.9 ± 4.3 | +1.5 ± 11.0 | +0.6 ± 0.1 | +0.5 ± 0.6 |
+| synthetic | vime | tap1 | residual_4 | 0.698 [2] | -0.2 ± 0.0 | +0.1 ± 0.6 | -0.2 ± 0.4 | -0.5 ± 2.1 | +1.3 ± 3.4 | — | — | — | — |
+| synthetic | vime | tap1 | logdet_4 | 0.698 [2] | -0.2 ± 3.1 | +0.1 ± 2.4 | -0.2 ± 3.5 | -0.5 ± 5.2 | +1.4 ± 0.3 | — | — | — | — |
+| synthetic | vime | tap1 | random_4 | 0.703 [2] | +0.3 ± 2.1 | +0.6 ± 2.8 | +0.3 ± 1.7 | — | +1.8 ± 5.5 | — | — | — | — |
+| synthetic | vime | tap2 | residual_4 | 0.693 [2] | -0.3 ± 3.2 | -0.7 ± 2.4 | -0.3 ± 3.3 | -0.9 ± 2.4 | +0.5 ± 0.9 | — | — | — | — |
+| synthetic | vime | tap2 | logdet_4 | 0.697 [2] | +0.1 ± 0.8 | -0.3 ± 4.8 | +0.1 ± 1.0 | -0.5 ± 4.8 | +0.9 ± 3.3 | — | — | — | — |
+| synthetic | vime | tap2 | random_4 | 0.702 [2] | +0.6 ± 5.6 | +0.2 ± 0.0 | +0.6 ± 5.7 | — | +1.4 ± 1.5 | — | — | — | — |
+| synthetic | vime | tap3 | residual_4 | 0.697 [2] | +0.2 ± 2.6 | -0.6 ± 5.1 | +0.2 ± 2.4 | -0.6 ± 2.5 | +1.3 ± 8.6 | — | — | — | — |
+| synthetic | vime | tap3 | logdet_4 | 0.690 [2] | -0.5 ± 0.2 | -1.4 ± 2.2 | -0.6 ± 0.4 | -1.3 ± 0.3 | +0.5 ± 5.7 | — | — | — | — |
+| synthetic | vime | tap3 | random_4 | 0.703 [2] | +0.8 ± 0.1 | -0.0 ± 2.5 | +0.8 ± 0.1 | — | +1.9 ± 6.0 | — | — | — | — |
+| synthetic | vime | tap4 | residual_4 | 0.687 [2] | -1.1 ± 0.8 | -1.6 ± 3.4 | -1.1 ± 0.9 | -1.9 ± 2.6 | -0.1 ± 6.7 | -1.0 ± 3.5 | +0.4 ± 7.7 | -1.1 ± 1.9 | -1.2 ± 5.2 |
+| synthetic | vime | tap4 | logdet_4 | 0.690 [2] | -0.7 ± 1.1 | -1.2 ± 1.6 | -0.8 ± 0.9 | -1.5 ± 0.8 | +0.3 ± 4.9 | -0.6 ± 1.7 | +0.8 ± 9.5 | -0.7 ± 0.1 | -0.8 ± 7.0 |
+| synthetic | vime | tap4 | random_4 | 0.705 [2] | +0.7 ± 1.8 | +0.3 ± 0.8 | +0.7 ± 1.7 | — | +1.8 ± 4.1 | +0.9 ± 0.9 | +2.3 ± 10.3 | +0.8 ± 0.6 | +0.7 ± 7.7 |
+| synthetic | vime | tap4 | residual_2 | 0.675 [2] | -2.2 ± 9.1 | -2.5 ± 9.6 | -2.3 ± 9.0 | -2.9 ± 10.2 | -1.2 ± 3.2 | -2.1 ± 6.3 | -0.7 ± 17.6 | -2.2 ± 7.9 | -2.3 ± 15.0 |
+| synthetic | vime | tap4 | logdet_2 | 0.695 [2] | -0.2 ± 1.5 | -0.5 ± 2.0 | -0.3 ± 1.4 | -0.9 ± 2.6 | +0.8 ± 4.4 | -0.1 ± 1.3 | +1.3 ± 10.0 | -0.2 ± 0.3 | -0.3 ± 7.4 |
 
 ### Walk diagnostics (mean over seeds and the 4 members of each bank)
 
 | table | anchor | walk | held-out drift / output var | accepted | objective fell | CG residual (max) | CG iters | novelty vs anchor (tap4, held-out) | affine R² tap1 | tap2 | tap3 | tap4 | rel. change tap4 | Jacobian rank (anchor → member) | member s | independent s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| adult | vicreg | residual | 0.0657 | 20.0/20 | 1.2 | 0.047 (0.555) | 30 | 0.057 | 0.955 | 0.919 | 0.879 | 0.883 | 0.492 | 32 → 32.0 | 79 | 148 |
-| adult | vicreg | logdet | 0.1084 | 20.0/20 | 0.0 | 0.061 (0.207) | 30 | 0.058 | 0.938 | 0.909 | 0.878 | 0.849 | 0.654 | 32 → 32.0 | 70 | 148 |
-| adult | vicreg | random | 0.0612 | 20.0/20 | 0.0 | 0.004 (0.006) | 30 | 0.020 | 0.965 | 0.955 | 0.951 | 0.947 | 0.522 | 32 → 32.0 | 69 | 148 |
-| california-housing | vicreg | residual | 0.0782 | 20.0/20 | 0.0 | 0.354 (0.721) | 30 | 0.180 | 0.986 | 0.953 | 0.876 | 0.717 | 0.636 | 32 → 32.0 | 79 | 168 |
-| california-housing | vicreg | logdet | 0.1104 | 20.0/20 | 0.0 | 0.384 (0.633) | 30 | 0.086 | 0.985 | 0.946 | 0.888 | 0.833 | 0.701 | 32 → 32.0 | 78 | 168 |
-| california-housing | vicreg | random | 0.0602 | 20.0/20 | 0.0 | 0.051 (0.092) | 30 | 0.008 | 0.992 | 0.986 | 0.982 | 0.982 | 0.533 | 32 → 32.0 | 74 | 168 |
-| synthetic | vicreg | residual | 0.0759 | 20.0/20 | 0.0 | 0.253 (0.373) | 30 | 0.034 | 0.912 | 0.898 | 0.895 | 0.894 | 0.253 | 32 → 32.0 | 80 | 56 |
-| synthetic | vicreg | logdet | 0.0862 | 20.0/20 | 0.0 | 0.260 (0.403) | 30 | 0.033 | 0.918 | 0.903 | 0.893 | 0.890 | 0.399 | 32 → 32.0 | 75 | 56 |
-| synthetic | vicreg | random | 0.0638 | 20.0/20 | 0.0 | 0.040 (0.073) | 30 | 0.018 | 0.960 | 0.945 | 0.942 | 0.940 | 0.476 | 32 → 32.0 | 72 | 56 |
-| synthetic | vime | residual | 0.0471 | 20.0/20 | 0.0 | 0.036 (0.058) | 30 | 0.089 | 0.996 | 0.981 | 0.923 | 0.720 | 0.694 | 40 → 40.0 | 76 | 34 |
-| synthetic | vime | logdet | 0.0392 | 20.0/20 | 0.0 | 0.028 (0.052) | 30 | 0.034 | 0.994 | 0.973 | 0.937 | 0.890 | 0.569 | 40 → 40.0 | 76 | 34 |
-| synthetic | vime | random | 0.0630 | 20.0/20 | 0.0 | 0.015 (0.026) | 30 | 0.020 | 0.989 | 0.968 | 0.949 | 0.934 | 0.626 | 40 → 40.0 | 86 | 34 |
+| adult | vicreg | residual | 0.0643 | 20.0/20 | 0.6 | 0.043 (0.555) | 30 | 0.059 | 0.946 | 0.909 | 0.881 | 0.879 | 0.504 | 32 → 32.0 | 79 | 132 |
+| adult | vicreg | logdet | 0.0887 | 20.0/20 | 0.0 | 0.050 (0.207) | 30 | 0.049 | 0.946 | 0.920 | 0.894 | 0.870 | 0.644 | 32 → 32.0 | 72 | 132 |
+| adult | vicreg | random | 0.0570 | 20.0/20 | 0.0 | 0.004 (0.007) | 30 | 0.019 | 0.966 | 0.957 | 0.953 | 0.950 | 0.515 | 32 → 32.0 | 68 | 132 |
+| adult | vime | residual | 0.0686 | 20.0/20 | 0.5 | 0.076 (0.129) | 30 | 0.083 | 0.992 | 0.977 | 0.951 | 0.841 | 0.319 | 198 → 198.0 | 98 | 78 |
+| adult | vime | logdet | 0.0688 | 20.0/20 | 0.0 | 0.087 (0.141) | 30 | 0.028 | 0.993 | 0.977 | 0.957 | 0.931 | 0.385 | 198 → 198.0 | 107 | 78 |
+| adult | vime | random | 0.0594 | 20.0/20 | 0.0 | 0.017 (0.028) | 30 | 0.008 | 0.995 | 0.988 | 0.983 | 0.979 | 0.212 | 198 → 198.0 | 117 | 78 |
+| california-housing | vicreg | residual | 0.0832 | 20.0/20 | 0.0 | 0.323 (0.721) | 30 | 0.188 | 0.987 | 0.954 | 0.873 | 0.701 | 0.643 | 32 → 32.0 | 76 | 160 |
+| california-housing | vicreg | logdet | 0.1136 | 20.0/20 | 0.0 | 0.381 (0.751) | 30 | 0.084 | 0.985 | 0.951 | 0.899 | 0.840 | 0.697 | 32 → 32.0 | 75 | 160 |
+| california-housing | vicreg | random | 0.0613 | 20.0/20 | 0.0 | 0.049 (0.092) | 30 | 0.008 | 0.993 | 0.987 | 0.983 | 0.982 | 0.541 | 32 → 32.0 | 72 | 160 |
+| california-housing | vime | residual | 0.0764 | 20.0/20 | 0.0 | 0.878 (2.119) | 30 | 0.226 | 0.996 | 0.968 | 0.814 | 0.582 | 0.984 | 28 → 28.0 | 88 | 81 |
+| california-housing | vime | logdet | 0.0914 | 20.0/20 | 0.0 | 1.143 (2.088) | 30 | 0.099 | 0.995 | 0.955 | 0.873 | 0.782 | 0.681 | 28 → 28.0 | 85 | 81 |
+| california-housing | vime | random | 0.0769 | 20.0/20 | 0.0 | 0.320 (0.475) | 30 | 0.015 | 0.997 | 0.986 | 0.972 | 0.960 | 0.628 | 28 → 28.0 | 93 | 81 |
+| synthetic | vicreg | residual | 0.0730 | 20.0/20 | 0.0 | 0.234 (0.373) | 30 | 0.036 | 0.913 | 0.897 | 0.892 | 0.888 | 0.261 | 32 → 32.0 | 80 | 59 |
+| synthetic | vicreg | logdet | 0.0842 | 20.0/20 | 0.0 | 0.245 (0.403) | 30 | 0.034 | 0.917 | 0.901 | 0.893 | 0.888 | 0.379 | 32 → 32.0 | 77 | 59 |
+| synthetic | vicreg | random | 0.0667 | 20.0/20 | 0.0 | 0.038 (0.073) | 30 | 0.019 | 0.959 | 0.943 | 0.939 | 0.936 | 0.484 | 32 → 32.0 | 74 | 59 |
+| synthetic | vime | residual | 0.0482 | 20.0/20 | 0.0 | 0.032 (0.058) | 30 | 0.100 | 0.995 | 0.979 | 0.921 | 0.675 | 0.696 | 40 → 40.0 | 75 | 35 |
+| synthetic | vime | logdet | 0.0428 | 20.0/20 | 0.0 | 0.026 (0.052) | 30 | 0.035 | 0.993 | 0.970 | 0.931 | 0.884 | 0.557 | 40 → 40.0 | 73 | 35 |
+| synthetic | vime | random | 0.0659 | 20.0/20 | 0.0 | 0.014 (0.026) | 30 | 0.021 | 0.989 | 0.967 | 0.947 | 0.931 | 0.610 | 40 → 40.0 | 84 | 35 |

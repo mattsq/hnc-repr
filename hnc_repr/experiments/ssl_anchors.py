@@ -324,7 +324,9 @@ def stage2_unit(args):
             def objective(t, existing=existing):
                 z = run(t, steer)[1][:, last]
                 return logdet_gain(z, existing) if name == 'logdet' else residual_novelty(z, existing)
-            cache = Path(MEMBERS) / f'{table}_{anchor_objective}_s{seed}_{name}_m{i + 1}.pt'
+            tag = '' if cfg['damping'] == 1e-2 and cfg['cg_steps'] == 30 else \
+                f"_d{cfg['damping']:g}_cg{cfg['cg_steps']}"
+            cache = Path(MEMBERS) / f'{table}_{anchor_objective}_s{seed}_{name}_m{i + 1}{tag}.pt'
             if cache.exists():
                 saved = torch.load(cache)
                 t, steps, wall = saved['theta'], saved['steps'], saved['wall_time']
@@ -516,6 +518,8 @@ def main():
     p.add_argument('--seeds', nargs='*', type=int, default=list(STAGE1_SEEDS))
     p.add_argument('--steps', type=int, default=MAX_STEPS)
     p.add_argument('--anchors', nargs='*', default=list(STAGE2_ANCHORS))
+    p.add_argument('--damping', type=float, default=STAGE2['damping'])
+    p.add_argument('--cg-steps', type=int, default=STAGE2['cg_steps'])
     a = p.parse_args()
     os.environ.setdefault('OMP_NUM_THREADS', '1')
     if a.command == 'stage1':
@@ -524,6 +528,7 @@ def main():
     elif a.command == 'select':
         print(json.dumps(select_recipes(a.out), indent=1))
     elif a.command == 'stage2':
+        STAGE2.update(damping=a.damping, cg_steps=a.cg_steps)
         tables = a.tables if a.tables != list(STAGE1_TABLES) else list(STAGE2_TABLES)
         units = [(t, s, o, a.out) for s in a.seeds for o in a.anchors for t in tables]
         run_parallel(stage2_unit, units, a.workers)
