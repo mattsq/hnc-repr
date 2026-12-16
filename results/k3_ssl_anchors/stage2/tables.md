@@ -177,6 +177,35 @@
 | synthetic | vime | tap4 | residual_2 | 0.674 [3] | -2.1 ± 2.0 | -2.3 ± 2.1 | -2.0 ± 2.0 | -2.6 ± 2.3 | -1.6 ± 1.8 | -2.1 ± 1.2 | -0.8 ± 3.5 | -2.0 ± 1.8 | -2.3 ± 2.9 |
 | synthetic | vime | tap4 | logdet_2 | 0.689 [3] | -0.5 ± 1.1 | -0.7 ± 0.9 | -0.5 ± 1.0 | -1.0 ± 0.8 | -0.0 ± 3.6 | -0.6 ± 2.0 | +0.7 ± 3.0 | -0.4 ± 1.0 | -0.8 ± 2.5 |
 
+### Pooled over the (table, anchor) groups, 4-member banks: mean of group means ± 95 % t-interval across groups; groups with interval above / below zero
+
+| labels | tap | bank | − anchor | − independent | − random walk | − random encoder | − anchor all taps |
+|---|---|---|---|---|---|---|---|
+| full | tap1 | residual_4 | +1.0 ± 1.1 (0↑ 0↓ of 6) | -0.5 ± 0.7 (0↑ 4↓ of 6) | -0.4 ± 0.6 (1↑ 2↓ of 6) | +1.7 ± 2.4 (0↑ 0↓ of 6) | — |
+| full | tap1 | logdet_4 | +1.1 ± 1.6 (1↑ 0↓ of 6) | -0.3 ± 1.2 (0↑ 2↓ of 6) | -0.3 ± 0.6 (1↑ 0↓ of 6) | +1.9 ± 2.4 (0↑ 0↓ of 6) | — |
+| full | tap1 | random_4 | +1.4 ± 1.5 (3↑ 0↓ of 6) | -0.0 ± 0.8 (0↑ 1↓ of 6) | — | +2.1 ± 2.2 (0↑ 0↓ of 6) | — |
+| full | tap2 | residual_4 | +1.0 ± 1.1 (4↑ 0↓ of 6) | -0.5 ± 0.9 (1↑ 1↓ of 6) | -0.5 ± 0.5 (0↑ 0↓ of 6) | +1.4 ± 1.9 (1↑ 0↓ of 6) | — |
+| full | tap2 | logdet_4 | +1.2 ± 1.6 (3↑ 0↓ of 6) | -0.3 ± 1.4 (0↑ 2↓ of 6) | -0.3 ± 0.6 (0↑ 1↓ of 6) | +1.6 ± 1.9 (1↑ 0↓ of 6) | — |
+| full | tap2 | random_4 | +1.4 ± 1.4 (3↑ 0↓ of 6) | -0.1 ± 0.8 (0↑ 1↓ of 6) | — | +1.9 ± 2.0 (2↑ 0↓ of 6) | — |
+| full | tap3 | residual_4 | +0.9 ± 1.1 (2↑ 0↓ of 6) | -0.6 ± 0.9 (0↑ 1↓ of 6) | -0.7 ± 0.7 (0↑ 2↓ of 6) | +0.9 ± 1.3 (1↑ 0↓ of 6) | — |
+| full | tap3 | logdet_4 | +1.0 ± 1.7 (1↑ 0↓ of 6) | -0.5 ± 1.4 (0↑ 2↓ of 6) | -0.5 ± 0.9 (0↑ 3↓ of 6) | +1.0 ± 1.2 (0↑ 0↓ of 6) | — |
+| full | tap3 | random_4 | +1.5 ± 1.3 (3↑ 0↓ of 6) | +0.1 ± 0.6 (0↑ 0↓ of 6) | — | +1.6 ± 1.7 (1↑ 0↓ of 6) | — |
+| full | tap4 | residual_4 | +0.6 ± 1.1 (2↑ 0↓ of 6) | -0.9 ± 1.0 (0↑ 4↓ of 6) | -0.9 ± 0.8 (0↑ 1↓ of 6) | +0.5 ± 1.1 (1↑ 0↓ of 6) | -0.0 ± 1.3 (1↑ 1↓ of 6) |
+| full | tap4 | logdet_4 | +0.8 ± 1.9 (1↑ 1↓ of 6) | -0.8 ± 1.6 (0↑ 2↓ of 6) | -0.8 ± 1.2 (0↑ 2↓ of 6) | +0.6 ± 1.1 (1↑ 2↓ of 6) | +0.1 ± 2.1 (1↑ 2↓ of 6) |
+| full | tap4 | random_4 | +1.5 ± 1.4 (2↑ 0↓ of 6) | -0.0 ± 0.6 (0↑ 0↓ of 6) | — | +1.4 ± 1.8 (1↑ 1↓ of 6) | +0.8 ± 1.4 (1↑ 1↓ of 6) |
+| l64 | tap1 | residual_4 | +0.9 ± 1.7 (0↑ 0↓ of 6) | -0.0 ± 0.6 (0↑ 0↓ of 6) | -0.2 ± 0.6 (0↑ 1↓ of 6) | +0.5 ± 1.0 (1↑ 0↓ of 6) | — |
+| l64 | tap1 | logdet_4 | +0.8 ± 2.0 (0↑ 0↓ of 6) | -0.2 ± 1.2 (0↑ 0↓ of 6) | -0.3 ± 1.2 (1↑ 0↓ of 6) | +0.4 ± 0.5 (0↑ 0↓ of 6) | — |
+| l64 | tap1 | random_4 | +1.0 ± 1.4 (1↑ 0↓ of 6) | +0.1 ± 0.3 (0↑ 0↓ of 6) | — | +0.7 ± 1.6 (1↑ 0↓ of 6) | — |
+| l64 | tap2 | residual_4 | +0.8 ± 1.7 (0↑ 0↓ of 6) | -0.3 ± 0.9 (0↑ 0↓ of 6) | -0.3 ± 1.1 (0↑ 0↓ of 6) | +0.0 ± 1.3 (1↑ 0↓ of 6) | — |
+| l64 | tap2 | logdet_4 | +0.7 ± 1.4 (1↑ 0↓ of 6) | -0.5 ± 1.0 (0↑ 0↓ of 6) | -0.5 ± 1.0 (0↑ 0↓ of 6) | -0.2 ± 1.4 (1↑ 0↓ of 6) | — |
+| l64 | tap2 | random_4 | +1.1 ± 1.2 (4↑ 0↓ of 6) | +0.0 ± 0.3 (1↑ 0↓ of 6) | — | +0.3 ± 2.2 (0↑ 0↓ of 6) | — |
+| l64 | tap3 | residual_4 | +0.2 ± 0.6 (0↑ 0↓ of 6) | -1.2 ± 1.4 (0↑ 0↓ of 6) | -0.7 ± 0.8 (0↑ 1↓ of 6) | -0.5 ± 2.2 (1↑ 1↓ of 6) | — |
+| l64 | tap3 | logdet_4 | +0.0 ± 1.2 (0↑ 2↓ of 6) | -1.3 ± 1.8 (0↑ 1↓ of 6) | -0.8 ± 1.3 (0↑ 1↓ of 6) | -0.7 ± 1.9 (0↑ 0↓ of 6) | — |
+| l64 | tap3 | random_4 | +0.8 ± 0.8 (0↑ 0↓ of 6) | -0.5 ± 0.9 (0↑ 1↓ of 6) | — | +0.1 ± 2.7 (1↑ 1↓ of 6) | — |
+| l64 | tap4 | residual_4 | -0.8 ± 0.8 (0↑ 1↓ of 6) | -2.2 ± 2.3 (0↑ 2↓ of 6) | -2.0 ± 1.7 (0↑ 1↓ of 6) | -1.8 ± 3.2 (0↑ 2↓ of 6) | -1.9 ± 1.8 (0↑ 1↓ of 6) |
+| l64 | tap4 | logdet_4 | -0.2 ± 1.8 (0↑ 1↓ of 6) | -1.6 ± 2.6 (0↑ 2↓ of 6) | -1.4 ± 2.1 (0↑ 2↓ of 6) | -1.2 ± 2.1 (1↑ 2↓ of 6) | -1.3 ± 2.0 (1↑ 1↓ of 6) |
+| l64 | tap4 | random_4 | +1.2 ± 1.1 (2↑ 0↓ of 6) | -0.2 ± 0.6 (1↑ 0↓ of 6) | — | +0.2 ± 2.9 (2↑ 1↓ of 6) | +0.1 ± 0.6 (0↑ 0↓ of 6) |
+
 ### Walk diagnostics (mean over seeds and the 4 members of each bank)
 
 | table | anchor | walk | held-out drift / output var | accepted | objective fell | CG residual (max) | CG iters | novelty vs anchor (tap4, held-out) | affine R² tap1 | tap2 | tap3 | tap4 | rel. change tap4 | Jacobian rank (anchor → member) | member s | independent s |

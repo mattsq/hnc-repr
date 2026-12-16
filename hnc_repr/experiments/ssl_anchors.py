@@ -462,6 +462,31 @@ def analyze_stage2(out=OUT):
                     cells = ' | '.join(fmt(diffs[l]) if l in diffs else '—' for l in ref)
                     md.append(f'| {table} | {anchor} | {tap_name} | {bank} | {sc(bank).mean():.3f} '
                               f'[{len(us)}] | {cells} |')
+    # Pooled over (table, anchor) groups: mean of group means, t-interval across groups,
+    # and counts of groups whose own interval lies entirely above or below zero.
+    md += ['\n### Pooled over the (table, anchor) groups, 4-member banks: mean of group means ± 95 % '
+           't-interval across groups; groups with interval above / below zero\n',
+           '| labels | tap | bank | − anchor | − independent | − random walk | − random encoder | − anchor all taps |',
+           '|' + '---|' * 8]
+    pooled = {}
+    for budget in ('full', 'l64'):
+        for tap_name in ('tap1', 'tap2', 'tap3', 'tap4'):
+            for bank in ('residual_4', 'logdet_4', 'random_4'):
+                cells = []
+                for label in ('anchor', 'independent', 'random walk', 'random encoder', 'anchor all taps'):
+                    vals = [g[tap_name][bank]['diffs'][label] for g in summary[budget].values()
+                            if label in g.get(tap_name, {}).get(bank, {}).get('diffs', {})]
+                    if not vals:
+                        cells.append('—')
+                        continue
+                    means = [v[0] for v in vals]
+                    m, h = ci95(means)
+                    up = sum(v[0] - v[1] > 0 for v in vals)
+                    down = sum(v[0] + v[1] < 0 for v in vals)
+                    pooled.setdefault(budget, {}).setdefault(tap_name, {}).setdefault(bank, {})[label] = dict(
+                        mean=m, half_width=h, groups=len(vals), above=up, below=down)
+                    cells.append(f'{fmt((m, h))} ({up}↑ {down}↓ of {len(vals)})')
+                md.append(f'| {budget} | {tap_name} | {bank} | ' + ' | '.join(cells) + ' |')
     # Member diagnostics (means over seeds and members).
     md += ['\n### Walk diagnostics (mean over seeds and the 4 members of each bank)\n',
            '| table | anchor | walk | held-out drift / output var | accepted | objective fell | CG residual (max) '
@@ -494,7 +519,7 @@ def analyze_stage2(out=OUT):
                       + ' | '.join(f'{v:.3f}' for v in r2)
                       + f' | {d["change_last"]:.3f} | {d["jacobian_anchor"]:.0f} → {d["jacobian_member"]:.1f} '
                       f'| {d["member_time"]:.0f} | {d["independent_time"]:.0f} |')
-    (Path(out) / 'stage2' / 'summary.json').write_text(json.dumps(dict(summary=summary, diagnostics=diag),
+    (Path(out) / 'stage2' / 'summary.json').write_text(json.dumps(dict(summary=summary, pooled=pooled, diagnostics=diag),
                                                                  indent=1))
     (Path(out) / 'stage2' / 'tables.md').write_text('\n'.join(md) + '\n')
     return summary, diag
