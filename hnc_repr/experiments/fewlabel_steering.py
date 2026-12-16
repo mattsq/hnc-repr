@@ -451,7 +451,7 @@ def analyze(out=OUT):
                 means = [unit_means(u)[0] for u in us]
                 cells = []
                 for ref in REFERENCES:
-                    if ref == target or ref not in means[0]:
+                    if ref == target or any(ref not in m or target not in m for m in means):
                         cells.append('—')
                         continue
                     d = ci95(np.array([m[target] - m[ref] for m in means]))
