@@ -114,7 +114,7 @@ Taps 2 and 3 sit between taps 1 and 4 (`stage2/tables.md`).
 | california-housing | VIME | residual | 0.773 | +0.1 ± 0.9 | −1.7 ± 0.5 | −1.4 ± 1.5 | +2.1 ± 1.4 | −1.1 ± 1.2 | −0.8 ± 0.8 |
 | california-housing | VIME | logdet | 0.764 | −0.9 ± 0.8 | −2.6 ± 1.7 | −2.3 ± 1.6 | +1.2 ± 1.2 | −2.0 ± 2.7 | −1.7 ± 0.9 |
 
-The california-housing rows above use walks whose CG did not converge (next section); the damping 0.1 re-run is reported below them.
+The california-housing rows above (and in the pooled table) use walks whose CG did not fully converge; the damping 0.1 re-run below, with converged walks, gives the same conclusions.
 
 ### Walk diagnostics (mean over seeds and the 4 members)
 
@@ -134,7 +134,20 @@ The california-housing rows above use walks whose CG did not converge (next sect
 
 All rows (including logdet and the other random walks) are in `stage2/tables.md`. Every step was accepted in every walk (20 of 20); with `accept='drift'` the objective fell on 0 to 0.4 steps per walk. The head Jacobian keeps full rank (the preserved output's dimension, 28 to 199) in every member: there is no head-rank collapse here, unlike the round 2 linear-head anchor.
 
-CALIFORNIA_D01
+### California-housing re-run with a converged projection (damping 0.1)
+
+Same settings, damping 0.1 instead of 1e-2 (`results/k3_ssl_anchors_d0.1/`, run with `stage2 --tables california-housing --damping 0.1 --out results/k3_ssl_anchors_d0.1`). Mean CG relative residual is now 0.003 to 0.09 (maxima 0.26), within the shared rule. The conclusions do not change: the converged walks give the same pattern as the unconverged ones.
+
+| anchor | bank (last tap, 4 members) | score | − anchor | − independent | − random walk | − untrained encoder | − anchor all taps | CG residual, mean (max) | affine R² tap4 |
+|---|---|---|---|---|---|---|---|---|---|
+| VICReg | residual | 0.757 | +0.9 ± 1.0 | −0.5 ± 1.4 | −0.0 ± 2.3 | +0.6 ± 0.8 | +0.1 ± 1.4 | 0.003 (0.017) | 0.763 |
+| VICReg | logdet | 0.754 | +0.6 ± 1.1 | −0.9 ± 1.5 | −0.4 ± 2.4 | +0.2 ± 0.9 | −0.3 ± 1.5 | 0.004 (0.019) | 0.879 |
+| VICReg | random walk | 0.758 | +1.0 ± 1.5 | −0.5 ± 1.5 | — | +0.6 ± 2.7 | +0.1 ± 1.3 | 0.000 | 0.986 |
+| VIME | residual | 0.777 | +0.4 ± 0.6 | −1.3 ± 0.5 | −1.0 ± 1.1 | +2.5 ± 0.9 | −0.4 ± 0.6 | 0.072 (0.209) | 0.719 |
+| VIME | logdet | 0.764 | −0.8 ± 1.2 | −2.5 ± 0.9 | −2.3 ± 0.4 | +1.3 ± 0.3 | −1.6 ± 1.2 | 0.089 (0.262) | 0.859 |
+| VIME | random walk | 0.787 | +1.4 ± 1.5 | −0.3 ± 1.2 | — | +3.5 ± 0.4 | +0.6 ± 1.6 | 0.007 (0.018) | 0.972 |
+
+At 64 labels the last-tap residual banks are −4.3 ± 5.4 (VICReg) and −4.5 ± 4.5 (VIME) against the independent ensemble. Converged VIME members are 1.0 times an independent run in cost (138 s each); VICReg members 0.4 times.
 
 ### Observations
 
@@ -154,7 +167,7 @@ CALIFORNIA_D01
 ## Caveats
 
 - 3 seeds (scouting) and 5 tables in stage 1, 3 tables in stage 2; per-table intervals over 3 seeds are wide, and the pooled intervals are across only 6 groups.
-- CG convergence: the shared rule asks for a mean relative residual under 0.3 per member. At damping 1e-2 and CG 30 this held on adult and synthetic VIME, was borderline for VICReg on synthetic and california (0.29 to 0.33 mean, maxima 0.6 to 0.75), and failed for VIME on california (0.9 to 1.2). California was re-run at damping 0.1 (see above).
+- CG convergence: the shared rule asks for a mean relative residual under 0.3 per member. At damping 1e-2 and CG 30 this held on adult and synthetic VIME, was borderline for VICReg on synthetic and california (0.29 to 0.33 mean, maxima 0.6 to 0.75), and failed for VIME on california (0.9 to 1.2). California was re-run at damping 0.1 with converged CG (residual 0.003 to 0.09); results agree with the unconverged run, so the pooled table keeps the damping 1e-2 runs for uniform settings.
 - Walks are short (20 steps) and tolerance-limited; K4 studies long walks. The steering objective reads only the last tap.
 - The wider-anchor control is a single width-512 anchor for both bank sizes (512 columns at the last tap against 768 or 1,280 for banks of 2 and 4), to save pretraining time.
 - Stage 2 took about 3.5 hours on 4 cores (over the 3-hour guide), plus the california re-run; the container restarted once, and the last units resumed from cached walks (deterministic).
@@ -169,4 +182,4 @@ CALIFORNIA_D01
 - Wide VIME beats the untrained floor on 4 to 5 of 5 tables; VICReg, Barlow Twins and SCARF only on 1 to 3 (they are best on digits and hurt regression tables at 64 labels). Use wide VIME as the default anchor.
 - On these anchors HNC moves the last layer a lot (affine R² against the anchor 0.64 to 0.90) without head-rank collapse, but steered banks never beat an independent ensemble or a random-direction walk of similar drift, at any layer; at 64 labels they lose to the anchor. Members cost 0.4 to 2.7 times an independent pretraining run.
 - A random parameter direction of the steered walks' step size barely moves a 0.6 M-parameter network (drift 0); random-walk controls need a larger step (here 10, cut back by the drift tolerance) to be drift-matched.
-- VIME on california-housing needs damping 0.1 for CG 30 to converge (residual about 0.9 at 1e-2).
+- VIME on california-housing needs damping 0.1 for CG 30 to converge (residual about 0.9 at 1e-2); with it, conclusions are unchanged.
