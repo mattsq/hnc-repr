@@ -22,3 +22,23 @@ def test_novelty():
     assert residual_novelty(z,e)<.001
     assert residual_novelty(torch.randn_like(z),e)>.8
     torch.testing.assert_close(linear_cka(e,e),torch.tensor(1.))
+
+
+def test_accept_drift_allows_objective_decrease():
+    # Output ignores v[1:], so the step lies in the null space. The objective
+    # peaks at v[1] = 1; a full 0.5 step from 0.99 overshoots and lowers it.
+    t = torch.tensor([0., .99, 0.], dtype=torch.float64)
+    output = lambda v: v[:1]
+    target = output(t).detach()
+    objective = lambda v: -(v[1] - 1.0) ** 2
+    kw = dict(step_size=.5, cg_steps=5, tolerance=1e-8)
+    _, strict = continuation_step(t, output, target, objective, diagnostics=True, **kw)
+    _, loose = continuation_step(t, output, target, objective, accept='drift', **kw)
+    assert strict['accepted'] and strict['step_size'] < .5 and not strict['objective_decreased']
+    assert loose['accepted'] and loose['step_size'] == .5 and loose['objective_decreased']
+
+
+def test_accept_rejects_unknown_rule():
+    import pytest
+    with pytest.raises(ValueError):
+        continuation_step(torch.zeros(3), lambda v: v[:1], torch.zeros(1), None, accept='bogus')

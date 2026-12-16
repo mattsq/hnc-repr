@@ -1,0 +1,768 @@
+{
+ "table": "synthetic",
+ "seed": 0,
+ "task": "classification",
+ "rows": 4000,
+ "columns": 20,
+ "pretrain_rows": 1600,
+ "probe_pool": 1200,
+ "raw": {
+  "full": 0.7866666666666667,
+  "l64": 0.6798333333333334
+ },
+ "recipes": {
+  "vime_lr0.001": {
+   "objective": "vime",
+   "lr": 0.001,
+   "log": {
+    "ssl": {
+     "objective": "vime",
+     "width": 256,
+     "blocks": 4,
+     "projector": 32,
+     "corruption": 0.3,
+     "temperature": 1.0,
+     "vicreg_weights": [
+      25.0,
+      25.0,
+      1.0
+     ]
+    },
+    "config": {
+     "steps": 10000,
+     "width": 64,
+     "embedding": 16,
+     "depth": 2,
+     "heads": "linear",
+     "lr": 0.001,
+     "final_lr": 1e-05,
+     "warmup": 0.05,
+     "weight_decay": 0.01,
+     "batch": 128,
+     "corruption": 0.3,
+     "balanced_mask": false,
+     "val_fraction": 0.15,
+     "eval_every": 0,
+     "patience": 10,
+     "min_delta": 0.0001,
+     "seed": 0,
+     "max_seconds": 0.0
+    },
+    "parameters": 610344,
+    "ssl_train_rows": 1360,
+    "ssl_val_rows": 240,
+    "best_step": 1992,
+    "last_step": 3652,
+    "stopped_early": true,
+    "wall_time": 38.12516208199986,
+    "val": 1.0704005479812622
+   },
+   "probe": {
+    "tap1": {
+     "full": 0.8058333333333334,
+     "l64": 0.6918333333333333
+    },
+    "tap2": {
+     "full": 0.818,
+     "l64": 0.6821666666666666
+    },
+    "tap3": {
+     "full": 0.8263333333333331,
+     "l64": 0.6798333333333333
+    },
+    "tap4": {
+     "full": 0.8305,
+     "l64": 0.6859999999999999
+    },
+    "all": {
+     "full": 0.8310000000000001,
+     "l64": 0.6816666666666666
+    },
+    "raw+tap4": {
+     "full": 0.8318333333333333,
+     "l64": 0.6869999999999999
+    },
+    "raw+all": {
+     "full": 0.8306666666666667,
+     "l64": 0.6816666666666665
+    }
+   },
+   "effective_rank": {
+    "tap1": 79.56444721841636,
+    "tap2": 106.53381410165193,
+    "tap3": 122.59795720057097,
+    "tap4": 133.1805712357439
+   },
+   "probe_time": 67.5041757680001
+  },
+  "vime_lr0.0003": {
+   "objective": "vime",
+   "lr": 0.0003,
+   "log": {
+    "ssl": {
+     "objective": "vime",
+     "width": 256,
+     "blocks": 4,
+     "projector": 32,
+     "corruption": 0.3,
+     "temperature": 1.0,
+     "vicreg_weights": [
+      25.0,
+      25.0,
+      1.0
+     ]
+    },
+    "config": {
+     "steps": 10000,
+     "width": 64,
+     "embedding": 16,
+     "depth": 2,
+     "heads": "linear",
+     "lr": 0.0003,
+     "final_lr": 1e-05,
+     "warmup": 0.05,
+     "weight_decay": 0.01,
+     "batch": 128,
+     "corruption": 0.3,
+     "balanced_mask": false,
+     "val_fraction": 0.15,
+     "eval_every": 0,
+     "patience": 10,
+     "min_delta": 0.0001,
+     "seed": 0,
+     "max_seconds": 0.0
+    },
+    "parameters": 610344,
+    "ssl_train_rows": 1360,
+    "ssl_val_rows": 240,
+    "best_step": 1992,
+    "last_step": 3652,
+    "stopped_early": true,
+    "wall_time": 33.65438373999996,
+    "val": 1.0648193518320719
+   },
+   "probe": {
+    "tap1": {
+     "full": 0.8376666666666667,
+     "l64": 0.7060000000000001
+    },
+    "tap2": {
+     "full": 0.8388333333333332,
+     "l64": 0.6970000000000001
+    },
+    "tap3": {
+     "full": 0.8533333333333333,
+     "l64": 0.6981666666666666
+    },
+    "tap4": {
+     "full": 0.8535,
+     "l64": 0.7016666666666665
+    },
+    "all": {
+     "full": 0.8621666666666667,
+     "l64": 0.6975
+    },
+    "raw+tap4": {
+     "full": 0.8538333333333332,
+     "l64": 0.702
+    },
+    "raw+all": {
+     "full": 0.8618333333333335,
+     "l64": 0.6978333333333333
+    }
+   },
+   "effective_rank": {
+    "tap1": 74.80487156643024,
+    "tap2": 100.29658403282139,
+    "tap3": 113.77711702671566,
+    "tap4": 121.68218149659481
+   },
+   "probe_time": 59.235368419000224
+  },
+  "vicreg_lr0.001": {
+   "objective": "vicreg",
+   "lr": 0.001,
+   "log": {
+    "ssl": {
+     "objective": "vicreg",
+     "width": 256,
+     "blocks": 4,
+     "projector": 32,
+     "corruption": 0.3,
+     "temperature": 1.0,
+     "vicreg_weights": [
+      25.0,
+      25.0,
+      1.0
+     ]
+    },
+    "config": {
+     "steps": 10000,
+     "width": 64,
+     "embedding": 16,
+     "depth": 2,
+     "heads": "linear",
+     "lr": 0.001,
+     "final_lr": 1e-05,
+     "warmup": 0.05,
+     "weight_decay": 0.01,
+     "batch": 128,
+     "corruption": 0.3,
+     "balanced_mask": false,
+     "val_fraction": 0.15,
+     "eval_every": 0,
+     "patience": 10,
+     "min_delta": 0.0001,
+     "seed": 0,
+     "max_seconds": 0.0
+    },
+    "parameters": 608288,
+    "ssl_train_rows": 1360,
+    "ssl_val_rows": 240,
+    "best_step": 3984,
+    "last_step": 5644,
+    "stopped_early": true,
+    "wall_time": 94.16335429299988,
+    "val": 22.58715705871582
+   },
+   "probe": {
+    "tap1": {
+     "full": 0.8039999999999999,
+     "l64": 0.6823333333333333
+    },
+    "tap2": {
+     "full": 0.8036666666666668,
+     "l64": 0.6931666666666667
+    },
+    "tap3": {
+     "full": 0.805,
+     "l64": 0.6851666666666667
+    },
+    "tap4": {
+     "full": 0.804,
+     "l64": 0.6855
+    },
+    "all": {
+     "full": 0.8065,
+     "l64": 0.6984999999999999
+    },
+    "raw+tap4": {
+     "full": 0.8058333333333334,
+     "l64": 0.697
+    },
+    "raw+all": {
+     "full": 0.8051666666666668,
+     "l64": 0.6986666666666667
+    }
+   },
+   "effective_rank": {
+    "tap1": 85.42874213080414,
+    "tap2": 95.1298232476279,
+    "tap3": 96.6536390435726,
+    "tap4": 97.05488654340729
+   },
+   "probe_time": 77.35565218900001
+  },
+  "vicreg_lr0.0003": {
+   "objective": "vicreg",
+   "lr": 0.0003,
+   "log": {
+    "ssl": {
+     "objective": "vicreg",
+     "width": 256,
+     "blocks": 4,
+     "projector": 32,
+     "corruption": 0.3,
+     "temperature": 1.0,
+     "vicreg_weights": [
+      25.0,
+      25.0,
+      1.0
+     ]
+    },
+    "config": {
+     "steps": 10000,
+     "width": 64,
+     "embedding": 16,
+     "depth": 2,
+     "heads": "linear",
+     "lr": 0.0003,
+     "final_lr": 1e-05,
+     "warmup": 0.05,
+     "weight_decay": 0.01,
+     "batch": 128,
+     "corruption": 0.3,
+     "balanced_mask": false,
+     "val_fraction": 0.15,
+     "eval_every": 0,
+     "patience": 10,
+     "min_delta": 0.0001,
+     "seed": 0,
+     "max_seconds": 0.0
+    },
+    "parameters": 608288,
+    "ssl_train_rows": 1360,
+    "ssl_val_rows": 240,
+    "best_step": 2324,
+    "last_step": 3984,
+    "stopped_early": true,
+    "wall_time": 70.41749657400032,
+    "val": 22.895257568359376
+   },
+   "probe": {
+    "tap1": {
+     "full": 0.8261666666666667,
+     "l64": 0.6895000000000001
+    },
+    "tap2": {
+     "full": 0.8376666666666667,
+     "l64": 0.6928333333333333
+    },
+    "tap3": {
+     "full": 0.8290000000000001,
+     "l64": 0.6966666666666667
+    },
+    "tap4": {
+     "full": 0.8375,
+     "l64": 0.6900000000000001
+    },
+    "all": {
+     "full": 0.8428333333333333,
+     "l64": 0.6958333333333332
+    },
+    "raw+tap4": {
+     "full": 0.8378333333333334,
+     "l64": 0.6906666666666667
+    },
+    "raw+all": {
+     "full": 0.8405000000000001,
+     "l64": 0.6958333333333333
+    }
+   },
+   "effective_rank": {
+    "tap1": 72.61200443595445,
+    "tap2": 92.77621654404787,
+    "tap3": 100.46249820272733,
+    "tap4": 104.00410935915572
+   },
+   "probe_time": 74.63511320400039
+  },
+  "barlow_lr0.001": {
+   "objective": "barlow",
+   "lr": 0.001,
+   "log": {
+    "ssl": {
+     "objective": "barlow",
+     "width": 256,
+     "blocks": 4,
+     "projector": 32,
+     "corruption": 0.3,
+     "temperature": 1.0,
+     "vicreg_weights": [
+      25.0,
+      25.0,
+      1.0
+     ]
+    },
+    "config": {
+     "steps": 10000,
+     "width": 64,
+     "embedding": 16,
+     "depth": 2,
+     "heads": "linear",
+     "lr": 0.001,
+     "final_lr": 1e-05,
+     "warmup": 0.05,
+     "weight_decay": 0.01,
+     "batch": 128,
+     "corruption": 0.3,
+     "balanced_mask": false,
+     "val_fraction": 0.15,
+     "eval_every": 0,
+     "patience": 10,
+     "min_delta": 0.0001,
+     "seed": 0,
+     "max_seconds": 0.0
+    },
+    "parameters": 608288,
+    "ssl_train_rows": 1360,
+    "ssl_val_rows": 240,
+    "best_step": 3984,
+    "last_step": 5644,
+    "stopped_early": true,
+    "wall_time": 94.68291720099978,
+    "val": 5.15796635945638
+   },
+   "probe": {
+    "tap1": {
+     "full": 0.8011666666666667,
+     "l64": 0.6771666666666667
+    },
+    "tap2": {
+     "full": 0.8089999999999999,
+     "l64": 0.6773333333333332
+    },
+    "tap3": {
+     "full": 0.8086666666666668,
+     "l64": 0.6746666666666666
+    },
+    "tap4": {
+     "full": 0.808,
+     "l64": 0.6746666666666667
+    },
+    "all": {
+     "full": 0.8093333333333333,
+     "l64": 0.6765
+    },
+    "raw+tap4": {
+     "full": 0.8105,
+     "l64": 0.6733333333333333
+    },
+    "raw+all": {
+     "full": 0.8093333333333333,
+     "l64": 0.6758333333333333
+    }
+   },
+   "effective_rank": {
+    "tap1": 78.27745232630755,
+    "tap2": 85.30208980577613,
+    "tap3": 87.18595782881947,
+    "tap4": 88.23990229253418
+   },
+   "probe_time": 84.201099118
+  },
+  "barlow_lr0.0003": {
+   "objective": "barlow",
+   "lr": 0.0003,
+   "log": {
+    "ssl": {
+     "objective": "barlow",
+     "width": 256,
+     "blocks": 4,
+     "projector": 32,
+     "corruption": 0.3,
+     "temperature": 1.0,
+     "vicreg_weights": [
+      25.0,
+      25.0,
+      1.0
+     ]
+    },
+    "config": {
+     "steps": 10000,
+     "width": 64,
+     "embedding": 16,
+     "depth": 2,
+     "heads": "linear",
+     "lr": 0.0003,
+     "final_lr": 1e-05,
+     "warmup": 0.05,
+     "weight_decay": 0.01,
+     "batch": 128,
+     "corruption": 0.3,
+     "balanced_mask": false,
+     "val_fraction": 0.15,
+     "eval_every": 0,
+     "patience": 10,
+     "min_delta": 0.0001,
+     "seed": 0,
+     "max_seconds": 0.0
+    },
+    "parameters": 608288,
+    "ssl_train_rows": 1360,
+    "ssl_val_rows": 240,
+    "best_step": 2324,
+    "last_step": 3984,
+    "stopped_early": true,
+    "wall_time": 69.2836102719998,
+    "val": 5.505436642964681
+   },
+   "probe": {
+    "tap1": {
+     "full": 0.8241666666666667,
+     "l64": 0.6948333333333333
+    },
+    "tap2": {
+     "full": 0.8451666666666666,
+     "l64": 0.7003333333333334
+    },
+    "tap3": {
+     "full": 0.8448333333333334,
+     "l64": 0.7023333333333333
+    },
+    "tap4": {
+     "full": 0.8386666666666667,
+     "l64": 0.7058333333333333
+    },
+    "all": {
+     "full": 0.8455,
+     "l64": 0.7011666666666667
+    },
+    "raw+tap4": {
+     "full": 0.8396666666666667,
+     "l64": 0.7028333333333333
+    },
+    "raw+all": {
+     "full": 0.8440000000000001,
+     "l64": 0.7001666666666667
+    }
+   },
+   "effective_rank": {
+    "tap1": 66.68755664471036,
+    "tap2": 84.37156932086712,
+    "tap3": 88.784655251693,
+    "tap4": 87.88252227930056
+   },
+   "probe_time": 77.83717629000012
+  },
+  "scarf_lr0.001": {
+   "objective": "scarf",
+   "lr": 0.001,
+   "log": {
+    "ssl": {
+     "objective": "scarf",
+     "width": 256,
+     "blocks": 4,
+     "projector": 32,
+     "corruption": 0.6,
+     "temperature": 1.0,
+     "vicreg_weights": [
+      25.0,
+      25.0,
+      1.0
+     ]
+    },
+    "config": {
+     "steps": 10000,
+     "width": 64,
+     "embedding": 16,
+     "depth": 2,
+     "heads": "linear",
+     "lr": 0.001,
+     "final_lr": 1e-05,
+     "warmup": 0.05,
+     "weight_decay": 0.01,
+     "batch": 128,
+     "corruption": 0.3,
+     "balanced_mask": false,
+     "val_fraction": 0.15,
+     "eval_every": 0,
+     "patience": 10,
+     "min_delta": 0.0001,
+     "seed": 0,
+     "max_seconds": 0.0
+    },
+    "parameters": 608288,
+    "ssl_train_rows": 1360,
+    "ssl_val_rows": 240,
+    "best_step": 1162,
+    "last_step": 2822,
+    "stopped_early": true,
+    "wall_time": 41.449627488999795,
+    "val": 4.387365881601969
+   },
+   "probe": {
+    "tap1": {
+     "full": 0.8526666666666666,
+     "l64": 0.6985000000000001
+    },
+    "tap2": {
+     "full": 0.8483333333333333,
+     "l64": 0.6958333333333333
+    },
+    "tap3": {
+     "full": 0.849,
+     "l64": 0.6933333333333334
+    },
+    "tap4": {
+     "full": 0.8506666666666668,
+     "l64": 0.693
+    },
+    "all": {
+     "full": 0.8494999999999999,
+     "l64": 0.695
+    },
+    "raw+tap4": {
+     "full": 0.8525,
+     "l64": 0.6926666666666665
+    },
+    "raw+all": {
+     "full": 0.8500000000000002,
+     "l64": 0.6953333333333334
+    }
+   },
+   "effective_rank": {
+    "tap1": 53.68693031193835,
+    "tap2": 57.72336511367562,
+    "tap3": 59.80248161940804,
+    "tap4": 61.27559131134564
+   },
+   "probe_time": 97.85769138000023
+  },
+  "scarf_lr0.0003": {
+   "objective": "scarf",
+   "lr": 0.0003,
+   "log": {
+    "ssl": {
+     "objective": "scarf",
+     "width": 256,
+     "blocks": 4,
+     "projector": 32,
+     "corruption": 0.6,
+     "temperature": 1.0,
+     "vicreg_weights": [
+      25.0,
+      25.0,
+      1.0
+     ]
+    },
+    "config": {
+     "steps": 10000,
+     "width": 64,
+     "embedding": 16,
+     "depth": 2,
+     "heads": "linear",
+     "lr": 0.0003,
+     "final_lr": 1e-05,
+     "warmup": 0.05,
+     "weight_decay": 0.01,
+     "batch": 128,
+     "corruption": 0.3,
+     "balanced_mask": false,
+     "val_fraction": 0.15,
+     "eval_every": 0,
+     "patience": 10,
+     "min_delta": 0.0001,
+     "seed": 0,
+     "max_seconds": 0.0
+    },
+    "parameters": 608288,
+    "ssl_train_rows": 1360,
+    "ssl_val_rows": 240,
+    "best_step": 1162,
+    "last_step": 2822,
+    "stopped_early": true,
+    "wall_time": 50.513473318999786,
+    "val": 4.385818417867025
+   },
+   "probe": {
+    "tap1": {
+     "full": 0.8443333333333334,
+     "l64": 0.6836666666666666
+    },
+    "tap2": {
+     "full": 0.8444999999999998,
+     "l64": 0.69
+    },
+    "tap3": {
+     "full": 0.852,
+     "l64": 0.692
+    },
+    "tap4": {
+     "full": 0.8501666666666667,
+     "l64": 0.6933333333333334
+    },
+    "all": {
+     "full": 0.8520000000000001,
+     "l64": 0.6891666666666667
+    },
+    "raw+tap4": {
+     "full": 0.8506666666666666,
+     "l64": 0.692
+    },
+    "raw+all": {
+     "full": 0.8541666666666666,
+     "l64": 0.6890000000000001
+    }
+   },
+   "effective_rank": {
+    "tap1": 52.624087940290984,
+    "tap2": 63.704605496741344,
+    "tap3": 67.86941498353345,
+    "tap4": 69.70903746606325
+   },
+   "probe_time": 80.52175659199975
+  },
+  "random": {
+   "objective": "random",
+   "lr": null,
+   "log": {
+    "ssl": {
+     "objective": "random",
+     "width": 256,
+     "blocks": 4,
+     "projector": 32,
+     "corruption": 0.3,
+     "temperature": 1.0,
+     "vicreg_weights": [
+      25.0,
+      25.0,
+      1.0
+     ]
+    },
+    "config": {
+     "steps": 10000,
+     "width": 64,
+     "embedding": 16,
+     "depth": 2,
+     "heads": "linear",
+     "lr": 0.001,
+     "final_lr": 1e-05,
+     "warmup": 0.05,
+     "weight_decay": 0.01,
+     "batch": 128,
+     "corruption": 0.3,
+     "balanced_mask": false,
+     "val_fraction": 0.15,
+     "eval_every": 0,
+     "patience": 10,
+     "min_delta": 0.0001,
+     "seed": 0,
+     "max_seconds": 0.0
+    },
+    "parameters": 610344,
+    "best_step": 0,
+    "last_step": 0,
+    "wall_time": 0.003290038999693934,
+    "val": null
+   },
+   "probe": {
+    "tap1": {
+     "full": 0.8358333333333334,
+     "l64": 0.6875
+    },
+    "tap2": {
+     "full": 0.8456666666666667,
+     "l64": 0.6921666666666667
+    },
+    "tap3": {
+     "full": 0.8451666666666666,
+     "l64": 0.6918333333333334
+    },
+    "tap4": {
+     "full": 0.8416666666666666,
+     "l64": 0.6956666666666667
+    },
+    "all": {
+     "full": 0.8548333333333333,
+     "l64": 0.6911666666666667
+    },
+    "raw+tap4": {
+     "full": 0.8440000000000001,
+     "l64": 0.6961666666666666
+    },
+    "raw+all": {
+     "full": 0.8531666666666666,
+     "l64": 0.6905
+    }
+   },
+   "effective_rank": {
+    "tap1": 55.01495600803387,
+    "tap2": 72.38130103640452,
+    "tap3": 83.3998310620929,
+    "tap4": 91.28909878833872
+   },
+   "probe_time": 65.27330939300009
+  }
+ }
+}

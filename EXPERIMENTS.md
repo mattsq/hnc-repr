@@ -4,7 +4,17 @@
 
 Can one within-table SSL pretraining run be converted into complementary nonlinear feature maps such that low-label, frozen linear probes improve, at a lower construction cost than retraining an ensemble? The source paper establishes representational diversity and task-directed readout steerability in other domains, not this result in tabular data.
 
-## Status after round 1 (December 2026)
+## Status after round 3b (December 2026)
+
+| hypothesis | status after round 3b | evidence |
+|---|---|---|
+| H1 | Not supported, on any anchor (including wide residual SSL anchors), walk length or readout | [E1](results/e1_h1_sweep/REPORT.md), [E3](results/e3_benchmark/REPORT.md), [F3](results/f3_strong_anchor/REPORT.md), [K3](results/k3_ssl_anchors/REPORT.md), [K5](results/k5_anchor_prior_probes/REPORT.md) |
+| H2 | Partly supported: steering beats CKA and random directions on synthetic at full labels; on wide anchors and in the latent-factor world, label-free banks tie random-direction and independent banks | [E2](results/e2_h2_pareto/REPORT.md), [F2](results/f2_protocol/REPORT.md), [K2](results/k2_latent_factors/REPORT.md), [K3](results/k3_ssl_anchors/REPORT.md) |
+| H3 | Not supported for masked-column pseudo-tasks; label-guided readout steering works in a controlled world but surfaces existing information | [E5](results/e5_h3_structured/REPORT.md), [K2](results/k2_latent_factors/REPORT.md) |
+
+Round 3b (K1 to K5) tested an external critique of the design. K1 confirmed that with full-rank heads near-null-space motion is 88 to 96 % affine in the anchor, so a linear probe cannot use it, and found that real freedom needs fewer preserved outputs than probed dimensions. K3 built wide residual SSL anchors that give that freedom; wide VIME is the best anchor so far, but no steered bank beats an independent ensemble or a drift-matched random walk at any layer. K4 showed that long walks with drift-only acceptance move further than independent training at near-preserved function, but probe gain peaks near step 25. K2 reproduced the paper's task-directed readout effect in a latent-factor world, and K5 showed that an anchor-centred readout removes low-label losses but finds low-label gains only on synthetic. The 10-table K3 sweep was skipped. Next directions are in the first section of the [synthesis report](results/synthesis/REPORT.md).
+
+### Status after round 1
 
 | hypothesis | round 1 status | evidence |
 |---|---|---|

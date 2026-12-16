@@ -14,6 +14,12 @@ on 6 of 8 benchmark tables. This module adds, without touching ``tabular.py``:
   "not corrupted" everywhere,
 * a wider or deeper encoder option, and optional one-hidden-layer heads.
 
+Round 3 (G3) adds, backward-compatibly: ``ENCODER_SIZES`` presets for larger
+encoders, and ``PretrainConfig.max_seconds``, a wall-clock budget after which
+training stops (after one last validation check), so a longer-trained or wider
+anchor can be held to the same compute as a bank. The default (0) means no
+limit, so every existing recipe and F3 result is unchanged.
+
 Models are ``tabular.TabularEncoder`` instances (or a subclass with a deeper
 backbone and the same ``forward`` contract), so ``tabular.functional_model``,
 ``core.continuation_step`` and every existing evaluation work unchanged.
@@ -49,6 +55,7 @@ class PretrainConfig:
     patience: int = 10           # evaluations without improvement before stopping
     min_delta: float = 1e-4      # relative improvement that counts
     seed: int = 0
+    max_seconds: float = 0.0     # wall-clock budget; 0 = no limit (G3)
 
     def resolved_eval_every(self):
         return self.eval_every or max(25, self.steps // 60)
@@ -85,6 +92,15 @@ def make_encoder(columns, width, embedding, depth=2, heads='linear'):
                                              nn.Linear(width, columns))
         model.mask = nn.Sequential(nn.Linear(embedding, width), nn.GELU(), nn.Linear(width, columns))
     return model
+
+
+# Encoder presets (width, depth, embedding) for the G3 size sweep. 'base' is the
+# F3 large-table anchor (width 256, two hidden layers, embedding 16).
+ENCODER_SIZES = {
+    'base': dict(width=256, depth=2, embedding=16),
+    'medium': dict(width=512, depth=3, embedding=32),
+    'large': dict(width=1024, depth=4, embedding=32),
+}
 
 
 def ssl_split(n, fraction, seed):
@@ -195,7 +211,8 @@ def pretrain_strong(pool, cfg=None, **overrides):
         loss.backward()
         opt.step()
         sched.step()
-        if validate and (step % every == 0 or step == cfg.steps):
+        out_of_time = cfg.max_seconds > 0 and time.perf_counter() - start >= cfg.max_seconds
+        if validate and (step % every == 0 or step == cfg.steps or out_of_time):
             m = ssl_metrics(model, vx, vxc, vmask, pos_weight)
             history.append({'step': step, 'loss': m['loss'],
                             'reconstruction_mse': m['reconstruction_mse']})
@@ -206,13 +223,18 @@ def pretrain_strong(pool, cfg=None, **overrides):
                 bad += 1
                 if bad >= cfg.patience:
                     break
+        if out_of_time:
+            break
     if best_state is not None:
         model.load_state_dict(best_state)
     else:
         best_step = step
+    stopped_at_budget = cfg.max_seconds > 0 and time.perf_counter() - start >= cfg.max_seconds \
+        and step < cfg.steps
     model.eval()
     log = {'config': asdict(cfg), 'ssl_train_rows': len(tr_idx), 'ssl_val_rows': len(va_idx),
            'best_step': best_step, 'last_step': step, 'stopped_early': step < cfg.steps,
+           'stopped_at_budget': bool(stopped_at_budget),
            'history': history, 'wall_time': time.perf_counter() - start,
            'val': ssl_metrics(model, vx, vxc, vmask, pos_weight) if validate else None}
     return model, log
