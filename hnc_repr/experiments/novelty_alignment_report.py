@@ -69,6 +69,7 @@ def load(out):
                                  white_excess=v.get('resid_white_excess'),
                                  member_excess=v['member_excess'],
                                  anchor_excess=v['anchor_excess'], anchor_align=v['anchor_alignment'],
+                                 member_minus_anchor=v['member_alignment'] - v['anchor_alignment'],
                                  gain_full=v['probe_gain']['full'] * 100,
                                  gain_64=v['probe_gain']['l64'] * 100,
                                  anchor_full=r['anchor_probe'][task]['full'] * 100,
@@ -139,6 +140,7 @@ def analyze(out):
         for metric, title, digits in (('excess', 'Residual alignment excess (linear kernel)', 3),
                                       ('white_excess', 'Residual subspace alignment excess (whitened kernel)', 3),
                                       ('z', 'Residual alignment z', 1),
+                                      ('member_minus_anchor', 'Whole-member alignment minus anchor alignment (linear kernel)', 3),
                                       ('gain_full', 'Probe gain, full labels (points)', 1),
                                       ('gain_64', 'Probe gain, 64 labels (points)', 1)):
             md += [f'### {title}', '',
@@ -240,37 +242,44 @@ def _figures(out, rows, runs, setups):
                          'xtick.color': '#666666', 'ytick.color': '#666666'})
     main_walk = {s: 'residual' if 'residual' in _walks(rows, s) else _walks(rows, s)[0]
                  for s in setups}
-    fig, axes = plt.subplots(2, len(setups), figsize=(3.2 * len(setups), 5.4), squeeze=False)
+    fig, axes = plt.subplots(3, len(setups), figsize=(3.3 * len(setups), 8.0), squeeze=False)
+    seeds_of = lambda setup: sorted({r['seed'] for r in rows if r['setup'] == setup})  # noqa: E731
+    panels = (('white_excess', 'residual subspace alignment\n(whitened, excess over null)'),
+              ('member_minus_anchor', 'member minus anchor alignment\n(linear kernel)'))
     for c, setup in enumerate(setups):
         groups = GROUPS[setup]
         walk = main_walk[setup]
         steps = _steps(rows, setup, walk)
-        ax = axes[0, c]
-        for k, (g, members) in enumerate(groups.items()):
-            m, h = [], []
-            for s in steps:
-                per_seed = []
-                for seed in sorted({r['seed'] for r in rows if r['setup'] == setup}):
-                    v = [r['excess'] for r in _sel(rows, setup=setup, walk=walk, step=s, seed=seed)
-                         if r['task'] in members]
-                    if v:
-                        per_seed.append(np.mean(v))
-                mm, hh, _ = _ci(per_seed)
-                m.append(mm)
-                h.append(hh if np.isfinite(hh) else 0)
-            m, h = np.array(m), np.array(h)
-            ax.plot(steps, m, color=COLORS[k], lw=2, marker='o', ms=4, label=g)
-            ax.fill_between(steps, m - h, m + h, color=COLORS[k], alpha=0.15, lw=0)
-            ind = [r['excess'] for r in _sel(rows, setup=setup, walk='independent')
-                   if r['task'] in members]
-            ax.axhline(np.mean(ind), color=COLORS[k], lw=1, ls=':')
-        ax.set_xscale('log')
-        ax.set_title(f'{setup}: {walk} walk', fontsize=9, color='#191919')
-        if c == 0:
-            ax.set_ylabel('residual alignment excess')
-        ax.legend(frameon=False, fontsize=8)
-        ax.grid(alpha=0.25, lw=0.5)
-        ax = axes[1, c]
+        for p_i, (metric, ylabel) in enumerate(panels):
+            ax = axes[p_i, c]
+            for k, (g, members) in enumerate(groups.items()):
+                m, h = [], []
+                for s in steps:
+                    per_seed = []
+                    for seed in seeds_of(setup):
+                        v = [r[metric] for r in _sel(rows, setup=setup, walk=walk, step=s, seed=seed)
+                             if r['task'] in members]
+                        if v:
+                            per_seed.append(np.mean(v))
+                    mm, hh, _ = _ci(per_seed)
+                    m.append(mm)
+                    h.append(hh if np.isfinite(hh) else 0)
+                m, h = np.array(m), np.array(h)
+                ax.plot(steps, m, color=COLORS[k], lw=2, marker='o', ms=4, label=g)
+                ax.fill_between(steps, m - h, m + h, color=COLORS[k], alpha=0.15, lw=0)
+                ind = [r[metric] for r in _sel(rows, setup=setup, walk='independent')
+                       if r['task'] in members]
+                ax.axhline(np.mean(ind), color=COLORS[k], lw=1, ls=':')
+            ax.set_xscale('log')
+            if p_i == 0:
+                ax.set_title(f'{setup}: {walk} walk', fontsize=9, color='#191919')
+            else:
+                ax.axhline(0, color=GREY, lw=0.8)
+            if c == 0:
+                ax.set_ylabel(ylabel)
+            ax.legend(frameon=False, fontsize=7)
+            ax.grid(alpha=0.25, lw=0.5)
+        ax = axes[2, c]
         first = 'label' if 'label' in _tasks(runs, setup) else 's2'
         for k, (metric, name) in enumerate((('gain_full', 'gain full'), ('gain_64', 'gain 64'))):
             mm = [_ci([r[metric] for r in _sel(rows, setup=setup, walk=walk, step=s, task=first)])
