@@ -224,16 +224,20 @@ class Prober:
         return out
 
 
+PROBE_PARTS = 4
+
+
 def probe_unit(args):
-    seed, kind, runs = args
+    """Probe one share of the feature sets of (seed, kind); part 0 also writes diagnostics."""
+    seed, kind, runs, part = args
     torch.set_num_threads(1)
     import warnings
     warnings.filterwarnings('ignore')
     s = Seed(seed, kind)
     prefix = 'A' if kind == 'supervised' else 'B'
-    path = s.dir(runs) / f'probe_{prefix}.json'
-    if path.exists():
-        return json.loads(path.read_text())
+    path = s.dir(runs) / f'probe_{prefix}_p{part}.json'
+    if path.exists() or (s.dir(runs) / f'probe_{prefix}.json').exists():
+        return {'seed': seed, 'kind': kind, 'part': part, 'cached': True}
     anchor = s.load(runs, prefix, kind)
     theta0, run = flat(anchor)
     feats = lambda th: run(th, s.pool)[1].detach().numpy()
@@ -264,7 +268,9 @@ def probe_unit(args):
         m = s.load(runs, name, kind)
         with torch.no_grad():
             ind_f.append(m(s.pool)[1].numpy())
-        diag[f'independent/{name}'] = compare(flat(m)[1], flat(m)[0], theta0, s.hold, ref_run=run)
+        if part == 0:
+            diag[f'independent/{name}'] = compare(flat(m)[1], flat(m)[0], theta0, s.hold,
+                                                  ref_run=run)
     for k in sorted({1, 3, len(ind_f)}):
         if k <= len(ind_f):
             sets[f'independent{k}'] = [anchor_f] + ind_f[:k]
@@ -279,16 +285,18 @@ def probe_unit(args):
             for step in CHECKPOINTS:
                 th = torch.load(s.dir(runs) / 'walks' / f'{prefix}_{name}_m{m}_s{step}.pt')
                 key = f'{name}/m{m}/s{step}'
-                rep = compare(run, th, theta0, s.hold)
-                rep['head_singular_values'] = head_spectrum(run, th).tolist()
-                if kind == 'supervised':
+                rep = compare(run, th, theta0, s.hold) if part == 0 else {}
+                if part == 0:
+                    rep['head_singular_values'] = head_spectrum(run, th).tolist()
+                if kind == 'supervised' and part == 0:
                     with torch.no_grad():
                         out = run(th, s.hold)[0].argmax(1).numpy()
                         ref = run(theta0, s.hold)[0].argmax(1).numpy()
                     rep['source_agreement'] = float((out == ref).mean())
                     rep['source_accuracy'] = float(
                         (out == s.source[s.splits['heldout']]).mean())
-                diag[key] = rep
+                if part == 0:
+                    diag[key] = rep
                 if step == STEPS:
                     member_f.append(feats(th))
                 elif members == 1:
@@ -310,15 +318,42 @@ def probe_unit(args):
             # The logistic probe is exactly duplication-invariant (total scaling); only ridge
             # (block scaling) can differ, so score ridge tasks only.
             tasks[name] = ridge_tasks
+        elif name.startswith('anchor_tap') or name == f'independent{INDEPENDENT}':
+            # Wide sets (256 to 1,088 columns) make the tuned logistic probe very slow;
+            # score them on the ridge tasks only (pruned for the time budget).
+            tasks[name] = ridge_tasks
         elif not (name in ('anchor', 'raw', 'wider') or name.endswith(f'@{STEPS}')):
             # The s1_bin sanity task is scored on the anchor, raw, wider anchor and members only.
             tasks[name] = no_sanity
-    scores = {}
-    for name, blocks in sets.items():
-        scores[name] = prober.score(blocks, tasks.get(name))
+    # Scores are saved after every set so an interrupted run resumes where it stopped.
+    partial = s.dir(runs) / f'probe_{prefix}_p{part}.partial.json'
+    scores = json.loads(partial.read_text())['scores'] if partial.exists() else {}
+    for i, (name, blocks) in enumerate(sets.items()):
+        if i % PROBE_PARTS == part and name not in scores:
+            scores[name] = prober.score(blocks, tasks.get(name))
+            partial.write_text(json.dumps({'scores': scores}))
     result = {'seed': seed, 'kind': kind, 'scores': scores, 'diagnostics': diag}
     path.write_text(json.dumps(result))
-    return {'seed': seed, 'kind': kind, 'sets': len(sets)}
+    partial.unlink(missing_ok=True)
+    return {'seed': seed, 'kind': kind, 'part': part, 'sets': len(scores)}
+
+
+def merge_probe_parts(runs, seed, kind):
+    """Merge ``probe_<X>_p*.json`` into ``probe_<X>.json`` once every part exists."""
+    prefix = 'A' if kind == 'supervised' else 'B'
+    d = Path(runs) / f'seed{seed}'
+    parts = [d / f'probe_{prefix}_p{p}.json' for p in range(PROBE_PARTS)]
+    if not all(p.exists() for p in parts):
+        return False
+    merged = {'seed': seed, 'kind': kind, 'scores': {}, 'diagnostics': {}}
+    for p in parts:
+        r = json.loads(p.read_text())
+        merged['scores'].update(r['scores'])
+        merged['diagnostics'].update(r['diagnostics'])
+    (d / f'probe_{prefix}.json').write_text(json.dumps(merged))
+    for p in parts:
+        p.unlink()
+    return True
 
 
 def _load_results(runs, seeds):
@@ -528,7 +563,7 @@ def analyze(runs=RUNS, out=OUT, seeds=SEEDS):
     lines += ['## Anchors', '', '| name | train s | held-out source accuracy |', '|---|---|---|']
     for name, a in sorted(summary['anchors'].items()):
         lines.append(f'| {name} | {a["train_seconds"]:.0f} | {a["heldout_source_accuracy"]:.3f} |')
-    (out / 'summary.json').write_text(json.dumps(summary, indent=1, default=float))
+    (out / 'summary.json').write_text(json.dumps(summary, default=float))
     (out / 'tables.md').write_text('\n'.join(lines) + '\n')
     return summary
 
@@ -557,9 +592,12 @@ def main(argv=None):
             print(json.dumps(info), flush=True)
     elif a.stage == 'probe':
         # Supervised (A) units are the longest; start them first.
-        jobs = [(s, k, a.runs) for k in WALKS for s in a.seeds]
+        jobs = [(s, k, a.runs, p) for k in WALKS for s in a.seeds for p in range(PROBE_PARTS)]
         for info in _run(probe_unit, jobs, a.workers):
             print(json.dumps(info), flush=True)
+        for k in WALKS:
+            for s in a.seeds:
+                merge_probe_parts(a.runs, s, k)
     else:
         analyze(a.runs, a.out, a.seeds)
 
