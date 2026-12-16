@@ -47,7 +47,8 @@ from torch import nn
 
 from .. import aircraft as ac
 from ..evaluation import tuned_probe
-from ..latent_factors import TapNet, compare, flat, readout_score, targets, walk
+from ..latent_factors import (TapNet, compare, flat, preserved_inputs, readout_score, targets,
+                              walk)
 from ..objectives import residual_novelty
 from .strong_anchor import ci95
 
@@ -63,9 +64,41 @@ SOLVER = dict(relative_damping=1e-3, precondition='jacobi', cg_steps=50, step_si
               tolerance=5e-2, restore_steps=6)
 STEPS = 100
 MATCH_STEPS = 400
+MATCH_STEPS_NEW = 250       # cap for the rerun variants (time budget)
 BUDGETS = (64, 256, 1000)
 PHASES = 3
 TEST_ROWS = 6000
+# Anchor variants (rerun asked by Matt 2026-12-16: the first design never let the
+# encoder see TAS). inputs/targets are column indices of ``aircraft.COLUMNS``.
+VARIANTS = {
+    # The original design: 4 conditions -> TAS and fuel flow.
+    'tasff': dict(inputs=(0, 1, 2, 3), targets=(4, 5), kind='supervised',
+                  budgets=(64, 256, 1000), steer=(1000, 256)),
+    # TAS is an input: 5 columns -> fuel flow.
+    'ff5': dict(inputs=(0, 1, 2, 3, 4), targets=(5,), kind='supervised',
+                budgets=(64, 1000), steer=(1000, 64)),
+    # Masked reconstruction (VIME) of all six columns.
+    'mask6': dict(inputs=(0, 1, 2, 3, 4, 5), targets=(), kind='vime',
+                  budgets=(64, 1000), steer=(1000, 64)),
+}
+
+
+def runs_dir(runs, variant):
+    return Path(runs) if variant == 'tasff' else Path(runs) / variant
+
+
+def out_dir(out, variant):
+    return Path(out) if variant == 'tasff' else Path(out) / variant
+
+
+def walks_for(variant):
+    """Walk table of a variant: the steered walks use that variant's steering budgets."""
+    w = {k: v for k, v in WALKS.items() if v[0] != 'readout'}
+    for b in VARIANTS[variant]['steer']:
+        w[f'steer_l{b}'] = ('readout', 1, 1.0, b)
+    return w
+
+
 # name -> (objective, members, step size multiplier, label budget used for steering)
 WALKS = {
     'random': ('random', 3, 1.0, None),
@@ -104,6 +137,12 @@ class World:
         self.out = self.z[:, 4:]
         self.y = d['setting']
 
+    def inputs(self, variant):
+        return self.z[:, list(VARIANTS[variant]['inputs'])]
+
+    def targets(self, variant):
+        return self.z[:, list(VARIANTS[variant]['targets'])]
+
     def labels(self, budget, phase):
         """Row indices of ``budget`` evenly spaced labels in the labelled period."""
         lab = self.idx['labelled']
@@ -130,21 +169,62 @@ def train_regressor(x, y, *, steps=ANCHOR_STEPS, batch=256, lr=1e-3, seed=0, **a
     return m.eval()
 
 
-def new_model(seed):
+def new_model(seed, variant='tasff'):
+    v = VARIANTS[variant]
     torch.manual_seed(seed)
-    return TapNet(4, ARCH['width'], ARCH['depth'], ARCH['rep'], 'supervised', classes=2).eval()
+    return TapNet(len(v['inputs']), ARCH['width'], ARCH['depth'], ARCH['rep'], v['kind'],
+                  classes=max(1, len(v['targets']))).eval()
+
+
+def train_variant(w, variant, seed):
+    pre = w.idx['pretrain']
+    x = w.inputs(variant)[pre]
+    if VARIANTS[variant]['kind'] == 'vime':
+        from ..latent_factors import train_anchor
+        return train_anchor(x, kind='vime', width=ARCH['width'], depth=ARCH['depth'],
+                            rep=ARCH['rep'], steps=ANCHOR_STEPS, seed=seed)[0]
+    return train_regressor(x, w.targets(variant)[pre], seed=seed)
+
+
+@torch.no_grad()
+def anchor_fit(m, w, variant):
+    """Test R^2 of the anchor's outputs (targets, or VIME reconstruction of clean rows)."""
+    rows = w.idx['test']
+    x = w.inputs(variant)[rows]
+    out = m(x)[0]
+    if VARIANTS[variant]['kind'] == 'vime':
+        names, pred, y = ac.COLUMNS, out[:, :x.shape[1]], x
+    else:
+        names = [ac.COLUMNS[i] for i in VARIANTS[variant]['targets']]
+        pred, y = out, w.targets(variant)[rows]
+    r2 = 1 - (pred - y).square().mean(0) / y.var(0)
+    return dict(zip(names, r2.tolist()))
 
 
 # ------------------------------------------------------------------ build
 
 def build_unit(args):
     """Anchors and walks for one seed (or one walk of a seed)."""
-    seed, what, runs = args
+    seed, what, runs = args[:3]
+    variant = args[3] if len(args) > 3 else 'tasff'
     torch.set_num_threads(1)
     w = World(seed)
-    d = Path(runs) / f'seed{seed}'
+    d = runs_dir(runs, variant) / f'seed{seed}'
     d.mkdir(parents=True, exist_ok=True)
     pre = w.idx['pretrain']
+    if what == 'anchors' and variant != 'tasff':
+        info = {}
+        for j, name in enumerate(['A'] + [f'A_ind{i}' for i in range(INDEPENDENT)]):
+            path = d / f'{name}.pt'
+            if not path.exists():
+                t0 = time.perf_counter()
+                torch.save(train_variant(w, variant, 1000 * seed + j).state_dict(), path)
+                info[name] = {'seconds': time.perf_counter() - t0}
+            m = new_model(0, variant)
+            m.load_state_dict(torch.load(path))
+            info.setdefault(name, {})['test_r2'] = anchor_fit(m, w, variant)
+        (d / 'anchors.json').write_text(json.dumps(info))
+        return info
     if what == 'anchors':
         info = {}
         for j, name in enumerate(['A'] + [f'A_ind{i}' for i in range(INDEPENDENT)]):
@@ -167,22 +247,25 @@ def build_unit(args):
     done = d / f'walk_{name}.json'
     if done.exists():
         return json.loads(done.read_text())
-    spec, members, mult, budget = WALKS[name]
-    m = new_model(0)
+    spec, members, mult, budget = walks_for(variant)[name]
+    m = new_model(0, variant)
     m.load_state_dict(torch.load(d / 'A.pt'))
     theta0, run = flat(m)
-    steer = w.cond[w.idx['steer']]
-    output = lambda t: run(t, steer)[0]
+    xin = w.inputs(variant)
+    steer = xin[w.idx['steer']]
+    preserved = preserved_inputs(m, steer, xin[pre], seed)
+    output = lambda t: run(t, preserved)[0]
     target = output(theta0).detach()
     previous = [run(theta0, steer)[1].detach()]
     if spec == 'readout':
         lab = w.labels(budget, 0)
-        x_lab, t_lab = w.cond[lab], targets(w.y[lab], 'clf')
+        x_lab, t_lab = xin[lab], targets(w.y[lab], 'clf')
     solver = {**SOLVER, 'step_size': SOLVER['step_size'] * mult}
-    hold = w.cond[w.idx['test'][:2000]]
+    hold = xin[w.idx['test'][:2000]]
     drift = lambda th: float((run(th, hold)[0] - run(theta0, hold)[0]).square().mean() / 2)
     if spec == 'matched':
-        return _matched_walk(name, members, seed, d, theta0, output, target, drift, solver)
+        return _matched_walk(name, members, seed, d, theta0, output, target, drift, solver,
+                             variant)
     logs = []
     for k in range(members):
         if spec == 'random':
@@ -209,14 +292,16 @@ def build_unit(args):
     return out
 
 
-def _matched_walk(name, members, seed, d, theta0, output, target, drift, solver):
+def _matched_walk(name, members, seed, d, theta0, output, target, drift, solver,
+                  variant='tasff'):
     from ..controls import random_bank
     res = [torch.load(d / f'residual_m{k}_s{STEPS}.pt') for k in range(WALKS['residual'][1])]
+    steps = MATCH_STEPS if variant == 'tasff' else MATCH_STEPS_NEW
     goal = float(np.mean([drift(th) for th in res]))
     kw = {k: v for k, v in solver.items() if k not in ('step_size', 'tolerance', 'cg_steps')}
     kw.pop('damping', None)
     t0 = time.perf_counter()
-    bank = random_bank(theta0, output, target, members, steps=MATCH_STEPS,
+    bank = random_bank(theta0, output, target, members, steps=steps,
                        step_size=solver['step_size'], tolerance=solver['tolerance'],
                        cg_steps=solver['cg_steps'], accept='drift',
                        generator=torch.Generator().manual_seed(8_000 + seed),
@@ -259,20 +344,23 @@ def _score(pred, y):
 
 
 def probe_unit(args):
-    seed, runs = args
+    seed, runs = args[:2]
+    variant = args[2] if len(args) > 2 else 'tasff'
+    v = VARIANTS[variant]
     torch.set_num_threads(1)
     warnings.filterwarnings('ignore')
-    d = Path(runs) / f'seed{seed}'
+    d = runs_dir(runs, variant) / f'seed{seed}'
     path = d / 'probe.json'
     if path.exists():
         return {'seed': seed, 'cached': True}
     w = World(seed)
     rows = np.concatenate([w.idx['labelled'], w.idx['test']])
     pos = {r: i for i, r in enumerate(rows)}
-    xc = w.cond[rows]
+    xc = w.inputs(variant)[rows]
+    k_in = xc.shape[1]
 
     def load(name):
-        m = new_model(0)
+        m = new_model(0, variant)
         m.load_state_dict(torch.load(d / f'{name}.pt'))
         return m
 
@@ -281,17 +369,17 @@ def probe_unit(args):
     with torch.no_grad():
         pred, a, taps = anchor(xc, return_taps=True)
         a, first, pred = a.numpy(), taps[0].numpy(), pred.numpy()
-        rand4 = new_model(90_000 + seed)(xc)[1].numpy()
+        rand_in = new_model(90_000 + seed, variant)(xc)[1].numpy()
         torch.manual_seed(91_000 + seed)
         r6 = TapNet(6, ARCH['width'], ARCH['depth'], ARCH['rep'], 'supervised', 2).eval()
         rand6 = r6(w.z[rows])[1].numpy()
         ind = [load(f'A_ind{i}')(xc)[1].numpy() for i in range(INDEPENDENT)]
-    raw6, in4 = w.z[rows].numpy(), xc.numpy()
-    resid = raw6[:, 4:] - pred                                # measured minus predicted
+    raw6, x_in = w.z[rows].numpy(), xc.numpy()
     feats = lambda th: run(th, xc)[1].detach().numpy()
     members, diag = {}, {}
-    hold = w.cond[w.idx['test'][:2000]]
-    for name, (spec, k, mult, budget) in WALKS.items():
+    hold = w.inputs(variant)[w.idx['test'][:2000]]
+    walks = walks_for(variant)
+    for name, (spec, k, mult, budget) in walks.items():
         members[name] = []
         for j in range(k):
             th = torch.load(d / f'{name}_m{j}_s{STEPS}.pt')
@@ -302,24 +390,31 @@ def probe_unit(args):
                                     'cka_final': rep['taps'][-1]['cka'],
                                     'affine_r2_final': rep['taps'][-1]['affine_r2']}
     sets = {
-        'anchor': [a], 'in4': [in4], 'raw6': [raw6], 'rand6': [rand6],
-        'A+in4': [a, in4], 'A+first': [a, first], 'A+rand4': [a, rand4],
-        'A+raw6': [a, raw6], 'raw6+residual': [raw6, resid],
-        'A+raw6+residual': [a, raw6, resid],
+        'anchor': [a], f'in{k_in}': [x_in], 'raw6': [raw6], 'rand6': [rand6],
+        f'A+in{k_in}': [a, x_in], 'A+first': [a, first], f'A+rand{k_in}': [a, rand_in],
+        'A+raw6': [a, raw6],
         'A+independent3': [a] + ind,
         'A+random3': [a] + members['random'], 'A+random_big3': [a] + members['random_big'],
         'A+random_matched3': [a] + members['random_matched'],
         'A+residual3': [a] + members['residual'],
         'residual@100': [members['residual'][0]],
     }
-    steered = {'A+steer_l1000': (1000, [a] + members['steer_l1000']),
-               'steer_l1000@100': (1000, members['steer_l1000']),
-               'A+steer_l256': (256, [a] + members['steer_l256']),
-               'steer_l256@100': (256, members['steer_l256'])}
+    if variant != 'tasff':
+        sets.pop(f'A+in{k_in}') if k_in == 6 else None      # identical to A+raw6
+        sets.pop('in6', None)                                # identical to raw6
+    if v['kind'] == 'supervised':
+        tcols = list(v['targets'])
+        resid = raw6[:, tcols] - pred                         # measured minus predicted
+        sets['raw6+residual'] = [raw6, resid]
+        sets['A+raw6+residual'] = [a, raw6, resid]
+    steered = {}
+    for b in v['steer']:
+        steered[f'A+steer_l{b}'] = (b, [a] + members[f'steer_l{b}'])
+        steered[f'steer_l{b}@100'] = (b, members[f'steer_l{b}'])
     te = np.array([pos[r] for r in w.idx['test']])
     yte = w.y[w.idx['test']]
     scores = {}
-    for b in BUDGETS:
+    for b in v['budgets']:
         for ph in range(PHASES):
             lab = w.labels(b, ph)
             tr = np.array([pos[r] for r in lab])
@@ -335,23 +430,24 @@ def probe_unit(args):
                         r = tuned_probe([x[tr] for x in blocks], [x[te] for x in blocks], ytr,
                                         yte, seed=seed)
                         scores.setdefault(name, {})[key] = {'accuracy': r['accuracy']}
-            for kind in ('gbm', 'mlp'):
+            kinds = ('gbm', 'mlp') if variant == 'tasff' else ('mlp',)
+            for kind in kinds:
                 for name, x in (('raw6', raw6), ('A+raw6', np.hstack([a, raw6])),
                                 ('anchor', a)):
                     if kind == 'gbm' and name == 'anchor':
                         continue
                     p = _direct(kind, x[tr], ytr, x[te], seed)
                     scores.setdefault(f'{kind}:{name}', {})[key] = _score(p, yte)
-    # Ceiling: gradient boosting on the raw six columns with every labelled-period row.
-    lab = w.idx['labelled']
-    tr = np.array([pos[r] for r in lab])
-    p = _direct('gbm', raw6[tr], w.y[lab], raw6[te], seed)
-    scores['gbm:raw6'][f'l{len(lab)}/all'] = _score(p, yte)
-    # Oracle features: true Mach position along the curve (not observable).
-    result = {'seed': seed, 'scores': scores, 'diagnostics': diag,
+    if variant == 'tasff':
+        # Ceiling: gradient boosting on the raw six columns with every labelled-period row.
+        lab = w.idx['labelled']
+        tr = np.array([pos[r] for r in lab])
+        p = _direct('gbm', raw6[tr], w.y[lab], raw6[te], seed)
+        scores['gbm:raw6'][f'l{len(lab)}/all'] = _score(p, yte)
+    result = {'seed': seed, 'variant': variant, 'scores': scores, 'diagnostics': diag,
               'class_freq_test': np.bincount(yte, minlength=4).tolist()}
     path.write_text(json.dumps(result))
-    return {'seed': seed, 'sets': len(scores)}
+    return {'seed': seed, 'variant': variant, 'sets': len(scores)}
 
 
 # ------------------------------------------------------------------ analyze
@@ -362,11 +458,20 @@ def _mean_acc(r, name, budget):
     return float(np.mean(vals)) if vals else float('nan')
 
 
-def analyze(runs=RUNS, out=OUT, seeds=SEEDS):
+def analyze(runs=RUNS, out=OUT, seeds=SEEDS, variant='tasff'):
+    runs, out = runs_dir(runs, variant), out_dir(out, variant)
+    BUDGETS = VARIANTS[variant]['budgets']
     res = {s: json.loads((Path(runs) / f'seed{s}' / 'probe.json').read_text())
            for s in seeds if (Path(runs) / f'seed{s}' / 'probe.json').exists()}
     anchors = {s: json.loads((Path(runs) / f'seed{s}' / 'anchors.json').read_text())
                for s in res}
+    walk_info = {}
+    for s in res:
+        f = Path(runs) / f'seed{s}' / 'walk_random_matched.json'
+        if f.exists():
+            j = json.loads(f.read_text())
+            walk_info[s] = {'target_drift': j['target_drift'],
+                            'reached_drift': j['reached_drift'], 'stopped_at': j['stopped_at']}
     names = sorted({n for r in res.values() for n in r['scores']})
     table = {}
     for n in names:
@@ -385,8 +490,8 @@ def analyze(runs=RUNS, out=OUT, seeds=SEEDS):
                 if v and n != ref:
                     m, h = ci95(v)
                     deltas.setdefault(n, {})[f'l{b}-{ref}'] = {'mean': m, 'half_width': h}
-    ceiling = [v['accuracy'] for r in res.values() for k, v in r['scores']['gbm:raw6'].items()
-               if k.endswith('/all')]
+    ceiling = [v['accuracy'] for r in res.values()
+               for k, v in r['scores'].get('gbm:raw6', {}).items() if k.endswith('/all')]
     diag = {}
     for r in res.values():
         for k, v in r['diagnostics'].items():
@@ -394,7 +499,8 @@ def analyze(runs=RUNS, out=OUT, seeds=SEEDS):
             for mk, mv in v.items():
                 diag.setdefault(walk_name, {}).setdefault(mk, []).append(mv)
     diag = {k: {mk: float(np.mean(mv)) for mk, mv in v.items()} for k, v in diag.items()}
-    summary = {'seeds': sorted(res), 'accuracy': table, 'deltas': deltas,
+    summary = {'variant': variant, 'seeds': sorted(res), 'accuracy': table,
+               'random_matched': walk_info, 'deltas': deltas,
                'ceiling_gbm_raw6_all_labels': ci95(ceiling) if len(ceiling) > 1 else ceiling,
                'walk_diagnostics': diag,
                'anchor_test_r2': {s: a['A']['test_r2'] for s, a in anchors.items()},
@@ -429,24 +535,33 @@ def main():
     p.add_argument('--workers', type=int, default=4)
     p.add_argument('--runs', default=str(RUNS))
     p.add_argument('--seeds', type=int, nargs='*', default=list(SEEDS))
+    p.add_argument('--variants', nargs='*', default=['tasff'], choices=list(VARIANTS))
     a = p.parse_args()
     if a.stage == 'build':
         with Pool(a.workers) as pool:
-            for r in pool.imap_unordered(build_unit, [(s, 'anchors', a.runs) for s in a.seeds]):
+            jobs = [(s, 'anchors', a.runs, v) for v in a.variants for s in a.seeds]
+            for r in pool.imap_unordered(build_unit, jobs):
                 print(json.dumps(r), flush=True)
-            first = [n for n in WALKS if WALKS[n][0] != 'matched']
-            for names in (first, [n for n in WALKS if n not in first]):
-                jobs = [(s, n, a.runs) for s in a.seeds for n in names]
+            walks = {v: walks_for(v) for v in a.variants}
+            first = {v: [n for n in w if w[n][0] != 'matched'] for v, w in walks.items()}
+            for stage in (0, 1):
+                jobs = [(s, n, a.runs, v) for v in a.variants for s in a.seeds
+                        for n in walks[v] if (n in first[v]) == (stage == 0)]
+                # Longest first: VIME walks preserve 12 outputs on 2048 inputs.
+                jobs.sort(key=lambda j: (VARIANTS[j[3]]['kind'] != 'vime', j[1] != 'residual'))
                 for r in pool.imap_unordered(build_unit, jobs):
                     print(r['name'], json.dumps(r.get('stopped_at')),
                           [round(l['seconds']) for l in r['logs']], flush=True)
     elif a.stage == 'probe':
         with Pool(a.workers) as pool:
-            for r in pool.imap_unordered(probe_unit, [(s, a.runs) for s in a.seeds]):
+            jobs = [(s, a.runs, v) for v in a.variants for s in a.seeds]
+            for r in pool.imap_unordered(probe_unit, jobs):
                 print(json.dumps(r), flush=True)
     else:
-        analyze(a.runs, seeds=a.seeds)
-        print((OUT / 'tables.md').read_text())
+        for v in a.variants:
+            analyze(a.runs, seeds=a.seeds, variant=v)
+            print(v)
+            print((out_dir(OUT, v) / 'tables.md').read_text())
 
 
 if __name__ == '__main__':

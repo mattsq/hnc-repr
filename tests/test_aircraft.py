@@ -59,3 +59,18 @@ def test_regressor_anchor_learns_tas_and_fuel_flow():
         pred = m(w.cond[pre])[0]
     r2 = 1 - (pred - w.out[pre]).square().mean(0) / w.out[pre].var(0)
     assert pred.shape[1] == 2 and float(r2.min()) > 0.5
+
+
+def test_variants_feed_the_right_columns():
+    w = exp.World(2, flights=40)
+    assert w.inputs('tasff').shape[1] == 4 and w.targets('tasff').shape[1] == 2
+    assert w.inputs('ff5').shape[1] == 5 and w.targets('ff5').shape[1] == 1
+    # TAS (column 4) is an input of both rerun variants.
+    assert torch.equal(w.inputs('ff5')[:, 4], w.z[:, 4])
+    assert torch.equal(w.inputs('mask6'), w.z)
+    for v in exp.VARIANTS:
+        m = exp.new_model(0, v)
+        out, z = m(w.inputs(v)[:5])
+        assert z.shape == (5, exp.ARCH['rep'])
+    assert set(exp.walks_for('ff5')) >= {'steer_l1000', 'steer_l64', 'residual', 'random_matched'}
+    assert 'steer_l256' in exp.walks_for('tasff')
