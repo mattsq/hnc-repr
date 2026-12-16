@@ -151,7 +151,7 @@ OMP_NUM_THREADS=1 python -m hnc_repr.experiments.nonlinear_probes probe --worker
 python -m hnc_repr.experiments.nonlinear_probes analyze
 ```
 
-Both stages are resumable per unit (features per table and seed in `runs/r4_nonlinear_probes/features`, git-ignored; probe results per table, seed and family in `results/r4_nonlinear_probes/raw`).
+Per-member walk logs (drift, CG residual, affine and kernel R², wall time) are copied to `members/`. Both stages are resumable per unit (features per table and seed in `runs/r4_nonlinear_probes/features`, git-ignored; probe results per table, seed and family in `results/r4_nonlinear_probes/raw`).
 
 ## Code added
 
