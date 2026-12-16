@@ -66,6 +66,7 @@ def load(out):
                                  align=v['resid_alignment'],
                                  perp_excess=v['resid_perp_excess'],
                                  rbf_excess=v.get('resid_rbf_excess'), rbf_z=v.get('resid_rbf_z'),
+                                 white_excess=v.get('resid_white_excess'),
                                  member_excess=v['member_excess'],
                                  anchor_excess=v['anchor_excess'], anchor_align=v['anchor_alignment'],
                                  gain_full=v['probe_gain']['full'] * 100,
@@ -136,6 +137,7 @@ def analyze(out):
         md.append('')
         # Per walk x step: residual excess alignment per task.
         for metric, title, digits in (('excess', 'Residual alignment excess (linear kernel)', 3),
+                                      ('white_excess', 'Residual subspace alignment excess (whitened kernel)', 3),
                                       ('z', 'Residual alignment z', 1),
                                       ('gain_full', 'Probe gain, full labels (points)', 1),
                                       ('gain_64', 'Probe gain, 64 labels (points)', 1)):
@@ -212,6 +214,7 @@ def analyze(out):
         for x, name in (('excess', 'residual alignment excess (linear)'),
                         ('z', 'residual alignment z (linear)'),
                         ('rbf_excess', 'residual alignment excess (RBF)'),
+                        ('white_excess', 'residual subspace alignment excess (whitened)'),
                         ('perp_excess', 'residual alignment with anchor-residualised target'),
                         ('member_excess', 'whole-member alignment excess'),
                         ('novelty', 'novelty magnitude (1 - affine R²)'),

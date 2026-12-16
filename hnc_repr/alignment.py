@@ -25,7 +25,7 @@ the raw alignment, the null mean and standard deviation, the excess
 import numpy as np
 
 __all__ = ['target_matrix', 'affine_residual', 'centred_alignment', 'rbf_kernel',
-           'permutation_alignment', 'residual_alignment']
+           'permutation_alignment', 'residual_alignment', 'whiten']
 
 
 def target_matrix(y, kind):
@@ -64,6 +64,23 @@ def affine_residual(member, anchor, fit, evaluate, ridge=1e-6):
     tot = ((m_ev - m_ev.mean(0)) ** 2).sum()
     r2 = float(1 - ((res - res.mean(0)) ** 2).sum() / max(tot, 1e-300))
     return res, r2
+
+
+def whiten(f, rel_tol=1e-4):
+    """Orthonormal basis (n x r) of the centred column space of ``f``.
+
+    Directions with singular value below ``rel_tol`` times the largest are
+    dropped. The linear kernel of the result is the projection onto the
+    feature subspace, so its alignment with ``y`` measures whether the
+    subspace can express ``y`` at all, regardless of how much variance each
+    direction carries.
+    """
+    fc = np.asarray(f, dtype=np.float64)
+    fc = fc - fc.mean(0)
+    u, sv, _ = np.linalg.svd(fc, full_matrices=False)
+    if sv.size == 0 or sv[0] == 0:
+        return u[:, :0]
+    return u[:, sv > rel_tol * sv[0]]
 
 
 def _centre_kernel(k):
@@ -152,7 +169,8 @@ def residual_alignment(member, anchor, y, *, splits=3, permutations=200, seed=0,
     the anchor readout used for ``*_perp``) is fitted on one half and the
     kernels are built on the other (at most ``eval_cap`` rows). Values are
     averaged over splits. Keys: ``resid_*`` (residual features, linear
-    kernel), ``resid_rbf_*`` (residual features, Gaussian kernel), ``resid_perp_*``
+    kernel), ``resid_white_*`` (projection kernel of the whitened residual,
+    see :func:`whiten`), ``resid_rbf_*`` (residual features, Gaussian kernel), ``resid_perp_*``
     (residual features against the anchor-residualised target), ``member_*`` and
     ``anchor_*`` (the full representations, linear kernel), and
     ``heldout_affine_r2``.
@@ -179,6 +197,8 @@ def residual_alignment(member, anchor, y, *, splits=3, permutations=200, seed=0,
                                             rng=rng))
         add('anchor', permutation_alignment(yev, features=anchor[ev], permutations=permutations,
                                             rng=rng))
+        add('resid_white', permutation_alignment(yev, features=whiten(res),
+                                                 permutations=permutations, rng=rng))
         if rbf:
             add('resid_rbf', permutation_alignment(yev, kernel=rbf_kernel(res),
                                                    permutations=permutations, rng=rng))

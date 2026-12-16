@@ -80,3 +80,15 @@ def test_run_walk_accepts_custom_objective():
     cfg = WalkConfig(steps=3, objective='random', checkpoints=(3,), probe_at=(3,))
     res = run_walk(model, steer, torch.cat([steer, sc]), diag, cfg, objective=objective)
     assert res['steps_run'] == 3 and calls
+
+
+def test_whitened_alignment_ignores_variance_scale():
+    rng = np.random.default_rng(5)
+    n = 400
+    y = rng.normal(size=n)
+    weak = np.c_[100 * rng.normal(size=(n, 3)), 0.1 * (y + 0.1 * rng.normal(size=n))]
+    ymat = al.target_matrix(y, 'reg')
+    assert al.centred_alignment(weak, ymat) < 0.01
+    w = al.whiten(weak)
+    assert w.shape[1] == 4 and np.allclose(w.T @ w, np.eye(4), atol=1e-8)
+    assert al.centred_alignment(w, ymat) > 0.4

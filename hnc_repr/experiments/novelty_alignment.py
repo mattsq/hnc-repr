@@ -270,7 +270,7 @@ class TaskProber:
     def __init__(self, tasks, seed):
         from .h2_pareto import probe_splits as stratified_splits
         from .strong_anchor import regression_splits
-        self.tasks = tasks
+        self.tasks, self.seed = tasks, seed
         self.splits = {}
         for name, (y, kind, _) in tasks.items():
             make = stratified_splits if kind == 'clf' else (
@@ -278,21 +278,41 @@ class TaskProber:
             self.splits[name] = make(y, seed, PROBE_REPEATS, PROBE_BUDGET)
 
     def score(self, blocks, name):
-        from .labelfree_objectives import ridge_classifier
+        """Mean score per budget: tuned logistic probe (binary tasks, protocol v2),
+        one-hot ridge classifier (multiclass), clipped tuned ridge R² (regression)."""
+        from ..evaluation import tuned_probe
         from .strong_anchor import tuned_ridge
         y, kind, _ = self.tasks[name]
+        binary = kind == 'clf' and len(np.unique(y)) == 2
         out = {}
         for budget, which in (('full', 0), (f'l{PROBE_BUDGET}', 2)):
             vals = []
             for split in self.splits[name]:
                 tr, te = split[which], split[1]
                 a, b = [blk[tr] for blk in blocks], [blk[te] for blk in blocks]
-                if kind == 'clf':
+                if binary:
+                    vals.append(tuned_probe(a, b, y[tr], y[te], seed=self.seed)['accuracy'])
+                elif kind == 'clf':
                     vals.append(ridge_classifier(a, b, y[tr], y[te]))
                 else:
                     vals.append(tuned_ridge(a, b, y[tr], y[te], clip=True)['r2'])
             out[budget] = float(np.mean(vals))
         return out
+
+
+def ridge_classifier(train_blocks, test_blocks, y_train, y_test):
+    """One-hot ridge classifier (round 4's, with the class priors added back before argmax)."""
+    from sklearn.linear_model import RidgeCV
+    from ..evaluation import BlockTransform
+    from .strong_anchor import ALPHAS
+    tf = BlockTransform().fit(train_blocks)
+    xtr, xte = tf.transform(train_blocks), tf.transform(test_blocks)
+    xte = np.clip(xte, xtr.min(axis=0), xtr.max(axis=0))
+    classes = np.unique(y_train)
+    onehot = (y_train[:, None] == classes[None, :]).astype(float)
+    prior = onehot.mean(0)
+    model = RidgeCV(alphas=ALPHAS).fit(xtr, onehot - prior)
+    return float((classes[(model.predict(xte) + prior).argmax(1)] == y_test).mean())
 
 
 def measure_members(anchor, members, tasks, seed):
