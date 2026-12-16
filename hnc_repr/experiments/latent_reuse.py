@@ -47,7 +47,10 @@ OUT = 'results/r6_latent_reuse'
 BUDGETS = (16, 32, 64, 128)
 THRESHOLDS = (1e-3, 3e-3, 1e-2, 3e-2)
 PRETRAIN_STEPS = 8000
-WALKS = ({'step_size': 0.25, 'rel_tolerance': 1e-3}, {'step_size': 0.5, 'rel_tolerance': 1e-2})
+WALKS = ({'step_size': 0.25, 'rel_tolerance': 1e-3}, {'step_size': 0.5, 'rel_tolerance': 1e-2},
+         {'step_size': 0.1, 'rel_tolerance': 3e-4})
+# The third (strict) walk was added after the first configs ran; ``extra`` appends
+# it to an existing raw result.
 WALK_STEPS = 40
 DISTILL = [(lam, lr) for lam in (1.0, 10.0, 100.0, 1000.0, 10000.0) for lr in (1e-4, 3e-4)]
 AUGLAG_EPS = (1e-3, 3e-3, 1e-2, 3e-2)
@@ -179,7 +182,7 @@ def stage_gate(world, seed, rep=16):
         json.dump(res, fh, indent=1)
 
 
-def stage_adapt(world, seed, rep, kappa, walk_steps=WALK_STEPS, quick=False):
+def stage_adapt(world, seed, rep, kappa, walk_steps=WALK_STEPS, quick=False, walks=None):
     torch.set_num_threads(1)
     w, s = compact(*load_world(world, seed))
     x = w['x']
@@ -205,6 +208,11 @@ def stage_adapt(world, seed, rep, kappa, walk_steps=WALK_STEPS, quick=False):
 
     result = {'world': world, 'seed': seed, 'rep': rep, 'kappa': kappa, 'references': {},
               'candidates': []}
+    name = f'{world}_s{seed}_d{rep}_k{kappa:g}.json'
+    path = os.path.join(OUT, 'raw', name)
+    if walks is not None:  # append extra walks to an existing result
+        result = json.load(open(path))
+        sets = {}
     for name, f in sets.items():
         entry = {**meta[name], 'aux_val': _aux_readout(f, w, s), 'target': _probe(f, w, s)}
         if name in ('indep', 'joint', 'oracle'):
@@ -217,19 +225,20 @@ def stage_adapt(world, seed, rep, kappa, walk_steps=WALK_STEPS, quick=False):
     xa, ya = rows['aux'], w['aux'][s['aux']]
     t0 = time.perf_counter()
     gens = []
-    for cfg in WALKS:
+    for cfg in (WALKS if walks is None else walks):
         for curv in (True, False):
             gens.append(('walk', ad.hnc_walk(anchor, xa, ya, scales, steps=walk_steps, every=5,
                                              curvature=curv, seed=seed, **cfg)))
-    for lam, lr in ([(0.0, 3e-4)] + DISTILL):
+    for lam, lr in ([] if walks is not None else [(0.0, 3e-4)] + DISTILL):
         gens.append(('ft', ad.finetune(anchor, xa, ya, scales, lam=lam, lr=lr, seed=seed)))
-    for eps in AUGLAG_EPS:
+    for eps in (() if walks is not None else AUGLAG_EPS):
         gens.append(('ft', ad.finetune(anchor, xa, ya, scales, eps=eps, seed=seed)))
     if quick:
         gens = gens[:2]
     for _, gen in gens:
         for theta, m in gen:
-            if m['step'] == 0 and m['method'] != 'hnc':
+            if m['step'] == 0 and (m['method'] != 'hnc' or walks is not None
+                                   or len(result['candidates'])):
                 continue  # the anchor itself is recorded once
             m.update(evaluate(theta))
             result['candidates'].append(m)
@@ -237,10 +246,9 @@ def stage_adapt(world, seed, rep, kappa, walk_steps=WALK_STEPS, quick=False):
                   f"drift {m['drift_val']:.2e} aux {m['aux_val']:.3f} "
                   f"t64 {m['target']['64']:.3f} t16 {m['target']['16']:.3f} "
                   f"{m['seconds']:.0f}s", flush=True)
-    result['wall_seconds'] = time.perf_counter() - t0
+    result['wall_seconds'] = result.get('wall_seconds', 0.0) + time.perf_counter() - t0
     os.makedirs(os.path.join(OUT, 'raw'), exist_ok=True)
-    name = f'{world}_s{seed}_d{rep}_k{kappa:g}.json'
-    with open(os.path.join(OUT, 'raw', name), 'w') as fh:
+    with open(path, 'w') as fh:
         json.dump(result, fh)
 
 
@@ -275,6 +283,48 @@ def family_table(result):
                 'aux_val': c['aux_val'], 'seconds': c['seconds'], 'step': c['step'],
                 'lam': c.get('lam'), 'eps': c.get('eps'), 'is_anchor': c is anchor}
     return out
+
+
+def _diff(runs, th, budget, a, b):
+    """Per-seed target difference a - b (b may be a family or 'best' of distill/auglag)."""
+    out = []
+    for r in runs:
+        fa = r['families'][a][f'{th:g}']
+        if b == 'best':
+            opts = [r['families'][f][f'{th:g}'] for f in ('distill', 'auglag')]
+            vb = max((o for o in opts if o is not None), key=lambda o: o['aux_val'])
+            vb = vb['target'][budget]
+        elif b in r['families']:
+            vb = r['families'][b][f'{th:g}']['target'][budget]
+        else:
+            vb = r['references'][b]['target'][budget]
+        out.append(fa['target'][budget] - vb)
+    return np.array(out)
+
+
+def comparison_lines(summary):
+    """Paired HNC differences per config and drift threshold (mean +- standard error)."""
+    lines = ['## HNC minus controls at matched drift', '',
+             'Paired over seeds, mean (standard error) of target R2 differences. '
+             '"best FT" = tuned distillation or augmented Lagrangian, whichever has the '
+             'higher aux validation readout (target labels never select).', '',
+             '| config | drift <= | vs best FT @16 | vs best FT @64 | vs no-curvature @64 |'
+             ' vs adapter @16 | vs adapter @64 |', '|---|---|---|---|---|---|---|']
+    def fmt(d):
+        se = d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else float('nan')
+        return f'{d.mean():+.3f} ({se:.3f})'
+    for key, runs in summary.items():
+        for th in THRESHOLDS:
+            try:
+                cells = [fmt(_diff(runs, th, '16', 'hnc', 'best')),
+                         fmt(_diff(runs, th, '64', 'hnc', 'best')),
+                         fmt(_diff(runs, th, '64', 'hnc', 'hnc_nocurv')),
+                         fmt(_diff(runs, th, '16', 'hnc', 'adapter')),
+                         fmt(_diff(runs, th, '64', 'hnc', 'adapter'))]
+            except (TypeError, ValueError):
+                continue
+            lines.append(f'| {key} | {th:g} | ' + ' | '.join(cells) + ' |')
+    return lines + ['']
 
 
 def stage_analyze():
@@ -321,6 +371,7 @@ def stage_analyze():
                 f'{m(k):.3f}' for k in ('16', '32', '64', '128', 'full'))
                 + (f' | {np.mean(dv):.1e} |' if dv else ' | 0 |'))
         lines.append('')
+    lines += comparison_lines(summary)
     with open(os.path.join(OUT, 'tables.md'), 'w') as fh:
         fh.write('\n'.join(lines))
     print('\n'.join(lines))
@@ -328,7 +379,7 @@ def stage_analyze():
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('stage', choices=('nets', 'gate', 'adapt', 'analyze'))
+    ap.add_argument('stage', choices=('nets', 'gate', 'adapt', 'extra', 'analyze'))
     ap.add_argument('--world', default='centre', choices=tuple(WORLDS))
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--rep', type=int, default=16)
@@ -342,6 +393,8 @@ def main(argv=None):
         stage_gate(a.world, a.seed, a.rep)
     elif a.stage == 'adapt':
         stage_adapt(a.world, a.seed, a.rep, a.kappa, a.walk_steps)
+    elif a.stage == 'extra':
+        stage_adapt(a.world, a.seed, a.rep, a.kappa, a.walk_steps, walks=WALKS[2:])
     else:
         stage_analyze()
 
