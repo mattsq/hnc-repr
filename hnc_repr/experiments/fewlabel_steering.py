@@ -281,6 +281,101 @@ def unit(args):
     return str(path)
 
 
+# ------------------------------------------------------------------ label-split early stopping
+
+SPLIT_CHECKPOINTS = (0, 1, 2, 5, 10, 20)
+
+
+def holdout_readout(z_fit, z_val, y_fit, y_val, classification, ridge=1.0):
+    """Ridge readout fitted on ``z_fit`` and scored on ``z_val``: accuracy (classes) or R².
+
+    Features are standardised on the fit rows; the penalty is ``ridge`` times
+    the number of fit rows, as in ``loo_ridge_score``. Used only to choose a
+    stopping step from labels the walk did not see.
+    """
+    mu, sd = z_fit.mean(0), z_fit.std(0) + 1e-6
+    a, b = (z_fit - mu) / sd, (z_val - mu) / sd
+    t = label_targets(y_fit, classification).numpy().astype(np.float64)
+    classes = np.unique(y_fit)
+    w = np.linalg.solve(a.T @ a + ridge * len(a) * np.eye(a.shape[1]), a.T @ t)
+    pred = b @ w
+    if classification:
+        return float(np.mean(classes[pred.argmax(1)] == np.asarray(y_val)))
+    y_fit = np.asarray(y_fit, dtype=float)
+    yhat = pred[:, 0] * (y_fit.std() or 1.0) + y_fit.mean()
+    y_val = np.asarray(y_val, dtype=float)
+    return float(1 - np.sum((y_val - yhat) ** 2) / max(np.sum((y_val - y_val.mean()) ** 2), 1e-12))
+
+
+def split_unit(args):
+    """Steer on half of the L labels; choose the step (0 = anchor) by a readout of the other half.
+
+    The final probe of the chosen member uses all L labels, as every other
+    method does. Same anchors, preserved rows, resplits and solver as ``unit``.
+    """
+    table, seed, budget, out, runs = args
+    path = Path(out) / 'split' / f'{table}_s{seed}_l{budget}.json'
+    if path.exists():
+        return str(path)
+    torch.set_num_threads(1)
+    warnings.filterwarnings('ignore')
+    task = load_task(table, seed)
+    parts, x = task['parts'], task['x']
+    classification = task['task'] == 'classification'
+    pidx = np.concatenate([parts[3], parts[4]])
+    px, py = x[pidx], task['y'][pidx]
+    pool = x[parts[0]]
+    anchor = load_anchor(table, seed, 0, x.shape[1], runs)
+    ssl, width = anchor.cfg, anchor.cfg.width
+    last = slice((ssl.blocks - 1) * width, ssl.blocks * width)
+    gen = torch.Generator().manual_seed(seed + 42)
+    steer = x[parts[1]][:WALK['steering_size']]
+    sx = preserved_rows(steer, pool, ssl, gen)
+    t0, run = functional_model(anchor)
+    with torch.no_grad():
+        teacher = run(t0, sx)[0]
+        hx = preserved_rows(x[parts[2]], pool, ssl, gen)
+        out_var = float(run(t0, hx)[0].var(0).mean())
+    tolerance = WALK['tolerance_rel'] * out_var
+    result = dict(table=table, seed=seed, budget=budget, classification=classification,
+                  checkpoints=list(SPLIT_CHECKPOINTS), resplits=[])
+    for r, (test, labelled_by_budget) in enumerate(probe_splits(py, seed, [budget], RESPLITS, classification)):
+        lab = labelled_by_budget[budget]
+        y_tr, y_te = py[lab], py[test]
+        # Split the labelled rows in two halves (class-covering where possible).
+        rng = np.random.default_rng(seed * 1000 + r * 10 + budget + 5)
+        try:
+            half_a = class_covering_subset(y_tr, len(lab) // 2, rng, classification)
+        except ValueError:
+            half_a = np.sort(rng.choice(len(lab), len(lab) // 2, replace=False))
+        half_b = np.setdiff1d(np.arange(len(lab)), half_a)
+        xa = px[torch.as_tensor(lab[half_a])]
+        t_a = label_targets(y_tr[half_a], classification)
+        objective = lambda th: loo_ridge_score(run(th, xa)[1][:, last], t_a, WALK['ridge'])  # noqa: E731
+        start = time.perf_counter()
+        saved, _ = walk(run, t0, sx, teacher, objective, torch.Generator().manual_seed(seed * 100 + r),
+                        tolerance, WALK['step_size'], SPLIT_CHECKPOINTS)
+        wall = time.perf_counter() - start
+        saved[0] = t0
+        val, test_scores = {}, {}
+        with torch.no_grad():
+            for s in SPLIT_CHECKPOINTS:
+                z = run(saved[s], px)[1][:, last].numpy()
+                val[s] = holdout_readout(z[lab[half_a]], z[lab[half_b]], y_tr[half_a], y_tr[half_b],
+                                         classification)
+                test_scores[s] = linear_score([z[lab]], [z[test]], y_tr, y_te, classification, seed)
+        # Ties go to the earlier step (closer to the anchor).
+        chosen = max(SPLIT_CHECKPOINTS, key=lambda s: (val[s], -s))
+        result['resplits'].append(dict(validation={str(k): v for k, v in val.items()},
+                                       test={str(k): v for k, v in test_scores.items()},
+                                       chosen=chosen, chosen_score=test_scores[chosen], walk_time=wall))
+        print(f'split {table} s{seed} l{budget} r{r}: anchor={test_scores[0]:.3f} chosen=step{chosen} '
+              f'{test_scores[chosen]:.3f}', flush=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(result, indent=1))
+    return str(path)
+
+
 # ------------------------------------------------------------------ analysis
 
 REFERENCES = ('anchor_tap4', 'anchor_tap1', 'anchor_tap2', 'anchor_tap3', 'anchor_all', 'raw',
@@ -289,7 +384,7 @@ REFERENCES = ('anchor_tap4', 'anchor_tap1', 'anchor_tap2', 'anchor_tap3', 'ancho
 METHODS = ('raw', 'anchor_tap1', 'anchor_tap2', 'anchor_tap3', 'anchor_tap4', 'anchor_all', 'raw+anchor',
            'mlp_anchor', 'mlp_anchor_all', 'independent_1', 'independent_2', 'independent_3',
            'independent_matched', 'random_walk', 'steer1', 'steer2', 'steer5', 'steer10', 'steer20',
-           'steer_all', 'anchor+steer', 'raw+steer', 'mlp_steer', 'finetune', 'finetune_probe',
+           'steer_all', 'anchor+steer', 'raw+steer', 'mlp_steer', 'steer_split', 'steer_half10', 'finetune', 'finetune_probe',
            'finetune_distill', 'finetune_distill_probe')
 PRESERVED = ('steer1', 'steer2', 'steer5', 'steer10', 'steer20', 'random_walk', 'finetune', 'finetune_distill')
 
@@ -310,11 +405,17 @@ def unit_means(u):
     k, ratio = matched_k(u)
     m = {name: float(np.mean([r['scores'][name] for r in u['resplits']])) for name in u['resplits'][0]['scores']}
     m['independent_matched'] = m[f'independent_{k}']
+    if u.get('split'):
+        m['steer_split'] = float(np.mean([r['chosen_score'] for r in u['split']['resplits']]))
+        m['steer_half10'] = float(np.mean([r['test']['10'] for r in u['split']['resplits']]))
     return m, k, ratio
 
 
 def analyze(out=OUT):
     units = _load(out)
+    for u in units:
+        sp = Path(out) / 'split' / f"{u['table']}_s{u['seed']}_l{u['budget']}.json"
+        u['split'] = json.loads(sp.read_text()) if sp.exists() else None
     groups = {}
     for u in units:
         groups.setdefault((u['table'], u['budget']), []).append(u)
@@ -339,7 +440,7 @@ def analyze(out=OUT):
             md.append(f'| {method} | ' + ' | '.join(cells) + ' |')
     # Paired differences: steered member (and others) minus references.
     md += ['\n## Paired differences (steered member at 10 steps unless named), points, mean ± 95 % t-interval over seeds\n']
-    for target in ('steer10', 'steer2', 'steer20', 'anchor+steer', 'finetune', 'finetune_distill', 'mlp_anchor'):
+    for target in ('steer10', 'steer2', 'steer20', 'anchor+steer', 'steer_split', 'finetune', 'finetune_distill', 'mlp_anchor'):
         md += [f'\n### {target} minus reference\n',
                '| table | L | n | ' + ' | '.join(REFERENCES) + ' |', '|---|---|---|' + '---|' * len(REFERENCES)]
         for table in tables:
@@ -360,11 +461,11 @@ def analyze(out=OUT):
     # Pooled over tables: mean of table means, t-interval across tables (4 tables), and per-table sign counts.
     md += ['\n## Pooled over tables: steered member minus reference, mean of table means ± 95 % t-interval '
            'across tables; tables with interval above / below zero\n',
-           '| L | reference | steer10 − ref | steer2 − ref | anchor+steer − ref | finetune − ref |', '|---|---|---|---|---|---|']
+           '| L | reference | steer10 − ref | steer2 − ref | steer_split − ref | anchor+steer − ref | finetune − ref |', '|---|---|---|---|---|---|---|']
     for b in budgets:
         for ref in REFERENCES:
             cells = []
-            for target in ('steer10', 'steer2', 'anchor+steer', 'finetune'):
+            for target in ('steer10', 'steer2', 'steer_split', 'anchor+steer', 'finetune'):
                 vals = [summary['diffs'].get(target, {}).get(t, {}).get(str(b), {}).get(ref) for t in tables]
                 vals = [v for v in vals if v is not None]
                 if len(vals) < 2:
@@ -377,6 +478,19 @@ def analyze(out=OUT):
                     mean=mm, half_width=hh, above=up, below=down, tables=len(vals))
                 cells.append(f'{fmt((mm, hh))} ({up}↑ {down}↓ of {len(vals)})')
             md.append(f'| {b} | {ref} | ' + ' | '.join(cells) + ' |')
+    # Label-split early stopping: which step was chosen.
+    if any(u['split'] for u in units):
+        md += ['\n## Label-split early stopping: share of resplits choosing each step (0 = anchor)\n',
+               '| table | L | ' + ' | '.join(f'step {c}' for c in SPLIT_CHECKPOINTS) + ' |',
+               '|---|---|' + '---|' * len(SPLIT_CHECKPOINTS)]
+        for table in tables:
+            for b in budgets:
+                rs = [r for u in groups.get((table, b), []) if u['split'] for r in u['split']['resplits']]
+                if not rs:
+                    continue
+                share = {c: float(np.mean([r['chosen'] == c for r in rs])) for c in SPLIT_CHECKPOINTS}
+                summary.setdefault('split_choice', {}).setdefault(table, {})[str(b)] = share
+                md.append(f'| {table} | {b} | ' + ' | '.join(f'{share[c]:.2f}' for c in SPLIT_CHECKPOINTS) + ' |')
     # Preservation and cost.
     md += ['\n## Source-function preservation (held-out VIME output MSE / output variance; VIME loss on '
            'corrupted held-out rows relative to the anchor) and in-sample LOO readout of the labelled rows\n',
@@ -435,7 +549,7 @@ def run_parallel(fn, units, workers):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('command', choices=['anchors', 'run', 'analyze'])
+    p.add_argument('command', choices=['anchors', 'run', 'split', 'analyze'])
     p.add_argument('--workers', type=int, default=4)
     p.add_argument('--out', default=str(OUT))
     p.add_argument('--runs', default=str(RUNS))
@@ -451,6 +565,10 @@ def main():
         units = [(t, s, b, a.out, a.runs) for b in sorted(a.budgets, reverse=True) for s in a.seeds
                  for t in a.tables]
         run_parallel(unit, units, a.workers)
+    elif a.command == 'split':
+        units = [(t, s, b, a.out, a.runs) for b in sorted(a.budgets, reverse=True) for s in a.seeds
+                 for t in a.tables]
+        run_parallel(split_unit, units, a.workers)
     else:
         analyze(a.out)
         print((Path(a.out) / 'tables.md').read_text())

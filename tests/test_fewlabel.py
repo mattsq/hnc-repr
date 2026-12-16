@@ -160,3 +160,14 @@ def test_analyze_on_fake_units(tmp_path):
     assert 'steer10' in summary['diffs']
     assert summary['cost']['adult']['matched_k'] == 1.0
     assert (tmp_path / 'tables.md').exists()
+
+
+def test_holdout_readout():
+    rng = np.random.default_rng(0)
+    z = rng.normal(size=(60, 4))
+    y = z[:, 0] * 3
+    assert driver.holdout_readout(z[:30], z[30:], y[:30], y[30:], False, ridge=1e-3) > 0.95
+    yc = (z[:, 1] > 0).astype(int)
+    assert driver.holdout_readout(z[:30], z[30:], yc[:30], yc[30:], True, ridge=1e-3) > 0.8
+    noise = rng.normal(size=(60, 4))
+    assert driver.holdout_readout(noise[:30], noise[30:], y[:30], y[30:], False) < 0.3
