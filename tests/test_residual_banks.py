@@ -67,3 +67,14 @@ def test_fit_adapter_keeps_best_checkpoint():
     ad, info = rb.fit_adapter(h[:400], y[:400], h[400:], y[400:], 3, steps=200, eval_every=50)
     assert info['best_step'] in (50, 100, 150, 200)
     assert rb.embed(ad, h).shape == (600, 3)
+
+
+def test_crossfit_residuals_are_larger_than_in_sample():
+    h, y = toy()
+    tr, va = slice(0, 400), slice(400, 600)
+    kw = dict(members=2, rep=2, hidden=16, steps=150, eval_every=50)
+    _, st_in = rb.residual_bank(h[tr], y[tr], h[va], y[va], **kw)
+    bank, st_cf = rb.crossfit_residual_bank(h[tr], y[tr], h[va], y[va], **kw)
+    assert len(bank) == 2 and rb.bank_features(bank, h).shape == (600, 4)
+    # Member-level cross-fitting removes the in-sample optimism of the first member.
+    assert st_cf[1]['fit_target_var'] >= st_in[1]['fit_target_var']

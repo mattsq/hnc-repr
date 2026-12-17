@@ -127,6 +127,34 @@ def stage_run(world, seed, n_aux, quick=False, aux_rows=4000):
         json.dump(res, fh, indent=1)
 
 
+def stage_crossfit(world, seed, n_aux, folds=2, shapes=((4, 8), (4, 16))):
+    """Residual banks with member-level cross-fitting (``rb.crossfit_residual_bank``)."""
+    w, s = lr.compact(*lr.load_world(world, seed))
+    anchor = torch.load(lr.net_path(world, seed, 16, 'anchor'), weights_only=False)['model']
+    _, z, taps = features(anchor, w['x'])
+    h = np.concatenate(taps + [z], 1)
+    y = aux_tasks(w, world, seed, n_aux)
+    w = {**w, 'aux': y}
+    A, V = s['aux'], s['aux_val']
+    res = {'world': world, 'seed': seed, 'n_aux': n_aux, 'folds': folds, 'cells': {}}
+    for tname, hidden in TYPES.items():
+        for members, width in shapes:
+            key = f'{tname}_{members}x{width}'
+            bank, stages = rb.crossfit_residual_bank(h[A], y[A], h[V], y[V], members, width,
+                                                     hidden=hidden, seed=seed, folds=folds)
+            feats = rb.bank_features(bank, h)
+            for k, st in enumerate(stages):
+                st['target'] = _probe(feats[:, :(k + 1) * width], w, s)
+            res['cells'][key] = stages
+            print(world, seed, n_aux, key, 'crossfit',
+                  [(round(st['aux_val_r2'], 3), round(st['fit_target_var'], 3),
+                    round(st['target']['16'], 3), round(st['target']['64'], 3))
+                   for st in stages], flush=True)
+    os.makedirs(os.path.join(OUT, 'crossfit'), exist_ok=True)
+    with open(os.path.join(OUT, 'crossfit', f'{world}_s{seed}_aux{n_aux}.json'), 'w') as fh:
+        json.dump(res, fh, indent=1)
+
+
 BUD = ('16', '32', '64', '128')
 MIN_GAIN = 0.005
 
@@ -211,6 +239,7 @@ def stage_analyze():
                     f'{d[b][0]:+.3f} ({d[b][1]:.3f})' for b in BUD) + ' |')
         lines.append('')
         summary[f'{world}_aux{n_aux}_rows{rows_}'] = {'table': table, 'diffs': diffs, 'seeds': len(rs)}
+    lines += crossfit_lines(runs, summary)
     with open(os.path.join(OUT, 'summary.json'), 'w') as fh:
         json.dump(summary, fh, indent=1)
     with open(os.path.join(OUT, 'tables.md'), 'w') as fh:
@@ -218,9 +247,41 @@ def stage_analyze():
     print('\n'.join(lines))
 
 
+def crossfit_lines(runs, summary):
+    """Tables for member-level cross-fitted residual banks, paired with the main runs' wide adapter."""
+    cf = {}
+    for f in sorted(glob.glob(os.path.join(OUT, 'crossfit', '*.json'))):
+        r = json.load(open(f))
+        cf.setdefault((r['world'], r['n_aux']), []).append(r)
+    lines = []
+    for (world, n_aux), rs in sorted(cf.items()):
+        main_runs = {r['seed']: r for r in runs.get((world, n_aux, 4000), [])}
+        lines += [f'## Cross-fitted residual banks: {world} world, {n_aux} aux tasks '
+                  f'({len(rs)} seeds)', '',
+                  '| cell | members | fit target var | aux val R² | ' +
+                  ' | '.join(f'@{b}' for b in BUD) + ' | − wide @16 | − wide @64 |',
+                  '|---|---|---|---|' + '---|' * (len(BUD) + 2)]
+        for key in rs[0]['cells']:
+            for k in range(len(rs[0]['cells'][key])):
+                st = [r['cells'][key][k] for r in rs]
+                tg = {b: _mean_se([q['target'][b] for q in st]) for b in BUD}
+                dw = {b: _mean_se([r['cells'][key][k]['target'][b]
+                                   - main_runs[r['seed']]['cells'][key]['wide']['target'][b]
+                                   for r in rs if r['seed'] in main_runs]) for b in ('16', '64')}
+                lines.append(f'| {key} | {k + 1} | {np.mean([q["fit_target_var"] for q in st]):.3f}'
+                             f' | {np.mean([q["aux_val_r2"] for q in st]):.3f} | ' +
+                             ' | '.join(f'{tg[b][0]:.3f}' for b in BUD) +
+                             f' | {dw["16"][0]:+.3f} ({dw["16"][1]:.3f})'
+                             f' | {dw["64"][0]:+.3f} ({dw["64"][1]:.3f}) |')
+                summary.setdefault('crossfit', {})[f'{world}_aux{n_aux}_{key}_{k + 1}'] = {
+                    'target': tg, 'minus_wide': dw}
+        lines.append('')
+    return lines
+
+
 def main(argv=None):
     p = argparse.ArgumentParser()
-    p.add_argument('stage', choices=['nets', 'run', 'analyze'])
+    p.add_argument('stage', choices=['nets', 'run', 'crossfit', 'analyze'])
     p.add_argument('--world', default='centre', choices=sorted(lr.WORLDS))
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--aux', type=int, default=6)
@@ -230,6 +291,8 @@ def main(argv=None):
     torch.set_num_threads(1)
     if a.stage == 'nets':
         stage_nets(a.world, a.seed)
+    elif a.stage == 'crossfit':
+        stage_crossfit(a.world, a.seed, a.aux)
     elif a.stage == 'run':
         stage_run(a.world, a.seed, a.aux, a.quick, a.aux_rows)
     else:

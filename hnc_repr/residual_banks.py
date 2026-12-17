@@ -175,3 +175,46 @@ def independent_bank(h_tr, y_tr, h_val, y_val, members, rep, *, hidden=0, seed=0
         stages.append(_stage_record(bank, h_tr, y_tr, h_val, y_val,
                                     float(np.asarray(y_tr).var(0).mean()), info))
     return bank, stages
+
+
+def crossfit_residual_bank(h_tr, y_tr, h_val, y_val, members, rep, *, hidden=0, seed=0, folds=2,
+                           **fit):
+    """Residual bank whose residual targets are out-of-fold for the *members* too.
+
+    ``residual_bank`` cross-fits only the ridge readout; its members have already
+    seen every training row, so in-sample residuals understate the bank's real
+    error. Here each member is also trained once per fold on the other folds'
+    rows. The residual target of a row in fold ``j`` is ``y`` minus a ridge
+    readout (fitted on rows outside ``j``) of the fold-``j`` copies' features, which
+    is how the full bank is used on new data. The returned bank holds the
+    members trained on all training rows. Costs ``folds + 1`` adapters per member.
+    """
+    h_tr, h_val = np.asarray(h_tr), np.asarray(h_val)
+    y_tr, y_val = np.asarray(y_tr, dtype=np.float64), np.asarray(y_val, dtype=np.float64)
+    mu = torch.as_tensor(h_tr, dtype=torch.float32).mean(0)
+    sd = torch.as_tensor(h_tr, dtype=torch.float32).std(0) + 1e-6
+    parts = np.array_split(np.random.default_rng(seed).permutation(len(h_tr)), folds)
+    bank, copies, stages = [], [[] for _ in parts], []
+    r_tr, r_val = y_tr, y_val
+    for k in range(members):
+        if bank:
+            r_tr = np.empty_like(y_tr)
+            for j, part in enumerate(parts):
+                keep = np.setdiff1d(np.arange(len(h_tr)), part)
+                zj = bank_features(copies[j], h_tr)
+                r_tr[part] = y_tr[part] - ridge_fit_predict(zj[keep], y_tr[keep], zj[part])
+            z_tr, z_val = bank_features(bank, h_tr), bank_features(bank, h_val)
+            r_val = y_val - ridge_fit_predict(z_tr, y_tr, z_val)
+        m, info = fit_adapter(h_tr, r_tr, h_val, r_val, rep, hidden=hidden,
+                              seed=seed + 1000 * k, mu=mu, sd=sd, **fit)
+        bank.append(m)
+        if k + 1 < members:
+            for j, part in enumerate(parts):
+                keep = np.setdiff1d(np.arange(len(h_tr)), part)
+                c, _ = fit_adapter(h_tr[keep], r_tr[keep], h_val, r_val, rep, hidden=hidden,
+                                   seed=seed + 1000 * k + 17 * (j + 1), mu=mu, sd=sd, **fit)
+                copies[j].append(c)
+        stages.append(_stage_record(bank, h_tr, y_tr, h_val, y_val, float(r_tr.var(0).mean()),
+                                    info))
+    return bank, stages
+
