@@ -14,7 +14,9 @@ Can one within-table SSL pretraining run be converted into complementary nonline
 
 Round 3b (K1 to K5) tested an external critique of the design. K1 confirmed that with full-rank heads near-null-space motion is 88 to 96 % affine in the anchor, so a linear probe cannot use it, and found that real freedom needs fewer preserved outputs than probed dimensions. K3 built wide residual SSL anchors that give that freedom; wide VIME is the best anchor so far, but no steered bank beats an independent ensemble or a drift-matched random walk at any layer. K4 showed that long walks with drift-only acceptance move further than independent training at near-preserved function, but probe gain peaks near step 25. K2 reproduced the paper's task-directed readout effect in a latent-factor world, and K5 showed that an anchor-centred readout removes low-label losses but finds low-label gains only on synthetic. The 10-table K3 sweep was skipped.
 
-Rounds 4 to 6 (few-label and label-free steering, nonlinear probes, the anchor discard test, an aircraft cruise-setting task, novelty alignment, null-space tangent features and a favourable latent-reuse world) found no setting where HNC beats the simplest competing method. None of the statuses above improves. The project's conclusion, a negative result, is the first section of the [synthesis report](results/synthesis/REPORT.md).
+Rounds 4 to 6 (few-label and label-free steering, nonlinear probes, the anchor discard test, an aircraft cruise-setting task, novelty alignment, null-space tangent features and a favourable latent-reuse world) found no setting where HNC beats the simplest competing method. None of the statuses above improves. The project's conclusion, a negative result, is in the [synthesis report](results/synthesis/REPORT.md).
+
+Round 7 (T1 to T6) left HNC and tested task-aligned priors and adapters. Related, labelled auxiliary tasks help few-label probes, mainly as stacking of their predictions; label-free pseudo-tasks, episodic adapters and residual-prediction banks do not beat that. Summary in the first section of the [synthesis report](results/synthesis/REPORT.md).
 
 ### Status after round 1
 
