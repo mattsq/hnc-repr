@@ -73,7 +73,7 @@ The control is "best FT": distillation or augmented Lagrangian, whichever has th
 | κ 100 | −0.064 (0.022) | −0.019 (0.005) | +0.014 (0.015) |
 | d 8 | −0.019 (0.012) | −0.053 (0.026) | −0.022 (0.026) |
 | d 16 | −0.069 (0.022) | −0.041 (0.019) | −0.029 (0.028) |
-| d 32 | see tables.md | see tables.md | see tables.md |
+| d 32 | −0.049 (0.012) | −0.008 (0.004) | +0.057 (0.009) |
 | d 64 | −0.025 (0.004) | +0.004 (0.005) | +0.034 (0.005) |
 | low nonlinearity | −0.005 (0.035) | +0.033 (0.016) | **+0.206 (0.058)** |
 | medium nonlinearity | −0.015 (0.008) | +0.019 (0.026) | **+0.125 (0.074)** |
@@ -82,7 +82,7 @@ The control is "best FT": distillation or augmented Lagrangian, whichever has th
 Regime reading:
 - **Curvature anisotropy (κ)**: HNC does not gain as κ grows. At strict drift it is worst at κ 10 and 100.
 - **Preservation strictness**: HNC is *relatively worse* when drift is tight. At ≤ 0.1 % it often cannot leave the anchor: its walks overshoot the held-out drift, while distillation with lr 1e-4 still moves.
-- **Embedding budget**: HNC's deficit is larger at small budgets (d 8, d 16) than at d 64. This is the opposite of the fixed-budget hypothesis.
+- **Embedding budget**: HNC's deficit at 64 labels is larger at small budgets (d 8, d 16) than at d 32 and d 64. This is the opposite of the fixed-budget hypothesis. At 16 labels HNC is slightly ahead at d 32 and d 64 (+0.03 to +0.06), but far below the frozen bottleneck there (−0.19 to −0.24).
 - **Nonlinearity**: the only HNC edge is at 16 labels in the low and medium worlds. The reachable envelope (the best any candidate reaches, chosen by target; see tables.md) confirms this is reachability, not just selection: 0.49 against 0.36 at ≤ 1 % in the low world. Even there, the frozen bottleneck at zero drift scores 0.53 (low) and 0.47 (medium) at 16 labels, against HNC's 0.49 and 0.40. In the world built to favour HNC (high nonlinearity), the edge disappears.
 - **Relatedness**: with unrelated aux and target tasks, every weight-changing method stays at the anchor (target R² ≈ 0.11 at 64 labels). The frozen adapters collapse to about −0.02 because they *replace* the embedding. This is the only setting where modifying the anchor beats a branch, and HNC ties fine-tuning there.
 
