@@ -199,21 +199,24 @@ def make_objective(name, encode, steer, z_anchor):
     raise ValueError(f'unknown objective {name!r}')
 
 
-def run_walk(model, steer_clean, steer_inputs, diagnostics, cfg, *, probe=None, log=None):
+def run_walk(model, steer_clean, steer_inputs, diagnostics, cfg, *, probe=None, log=None,
+             objective=None):
     """Walk from ``model``'s parameters; return a dict with per-checkpoint records.
 
     ``steer_inputs`` are the rows whose outputs are preserved (clean plus
     corrupted steering rows); ``steer_clean`` are the rows the steering
     objective reads. ``probe(theta)`` (optional) returns probe scores and is
     called at ``cfg.probe_at`` checkpoints. ``log`` is an optional callable
-    for progress lines.
+    for progress lines. ``objective`` (optional) is a steering objective of
+    flat theta that replaces the one named by ``cfg.objective``.
     """
     theta0, encode, decode = split_functional(model)
     output = lambda v: decode(v, encode(v, steer_inputs))  # noqa: E731
     with torch.no_grad():
         target = output(theta0)
         z_anchor = encode(theta0, steer_clean)
-    objective = make_objective(cfg.objective, encode, steer_clean, z_anchor)
+    if objective is None:
+        objective = make_objective(cfg.objective, encode, steer_clean, z_anchor)
     gen = torch.Generator().manual_seed(cfg.seed + 42)
     eigen_gen = torch.Generator().manual_seed(cfg.seed + 4243)
     theta = theta0.clone()
