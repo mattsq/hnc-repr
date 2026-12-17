@@ -302,6 +302,34 @@ def _diff(runs, th, budget, a, b):
     return np.array(out)
 
 
+def envelope_lines(files):
+    """Diagnostic only: the best target score any candidate reaches within each drift
+    threshold (selected by the target itself, so optimistic for every family)."""
+    rows = {}
+    for f in files:
+        r = json.load(open(f))
+        key = f"{r['world']}_d{r['rep']}_k{r['kappa']:g}"
+        anchor = r['candidates'][0]
+        for th in THRESHOLDS:
+            for fam, members in (('hnc', ('hnc',)), ('FT', ('distill', 'auglag'))):
+                pool = [anchor] + [c for c in r['candidates'] if c['method'] in members
+                                   and c['drift_val'] <= th]
+                for b in ('16', '64'):
+                    rows.setdefault((key, th, fam, b), []).append(
+                        max(c['target'][b] for c in pool))
+    lines = ['## Reachable envelope (diagnostic, target-selected)', '',
+             'Best target R2 any candidate of the family reaches within the drift threshold '
+             '(mean over seeds). Not a fair comparison: it shows what each method *can* '
+             'reach, separating reachability from selection.', '',
+             '| config | drift <= | HNC @16 | FT @16 | HNC @64 | FT @64 |', '|---|---|---|---|---|---|']
+    keys = sorted({(k, th) for k, th, _, _ in rows})
+    for k, th in keys:
+        v = lambda fam, b: np.mean(rows[(k, th, fam, b)])  # noqa: E731
+        lines.append(f'| {k} | {th:g} | {v("hnc", "16"):.3f} | {v("FT", "16"):.3f} | '
+                     f'{v("hnc", "64"):.3f} | {v("FT", "64"):.3f} |')
+    return lines + ['']
+
+
 def comparison_lines(summary):
     """Paired HNC differences per config and drift threshold (mean +- standard error)."""
     lines = ['## HNC minus controls at matched drift', '',
@@ -372,6 +400,7 @@ def stage_analyze():
                 + (f' | {np.mean(dv):.1e} |' if dv else ' | 0 |'))
         lines.append('')
     lines += comparison_lines(summary)
+    lines += envelope_lines(files)
     with open(os.path.join(OUT, 'tables.md'), 'w') as fh:
         fh.write('\n'.join(lines))
     print('\n'.join(lines))
